@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VKM</string>
+    <string name="app_long_name">Void Kernel Manager</string>
+
+    <string name="tab_home">Home</string>
+    <string name="tab_cpu">CPU</string>
+    <string name="tab_gpu">GPU</string>
+    <string name="tab_memory">Memory</string>
+    <string name="tab_tools">Tools</string>
+
+    <string name="settings">Settings</string>
+    <string name="sysfs_browser">Sysfs browser</string>
+    <string name="profiles">Profiles</string>
+
+    <string name="root_missing">No root access</string>
+    <string name="root_missing_body">VKM needs root to read and write kernel settings. Grant root access in your root manager (KernelSU Next, KernelSU, Magisk or APatch), then reopen VKM.</string>
+    <string name="unsupported">Not supported on this device</string>
+    <string name="apply">Apply</string>
+    <string name="cancel">Cancel</string>
+    <string name="reset">Reset</string>
+    <string name="restore_previous">Restore previous</string>
+    <string name="copy">Copy</string>
+    <string name="close">Close</string>
+    <string name="refresh">Refresh</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="export">Export</string>
+    <string name="import_action">Import</string>
+    <string name="edit">Edit</string>
+    <string name="new_profile">New profile</string>
+    <string name="loading">Loading…</string>
+</resources>

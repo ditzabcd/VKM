@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_home"
+        android:icon="@drawable/ic_home"
+        android:title="@string/tab_home" />
+    <item
+        android:id="@+id/nav_cpu"
+        android:icon="@drawable/ic_cpu"
+        android:title="@string/tab_cpu" />
+    <item
+        android:id="@+id/nav_gpu"
+        android:icon="@drawable/ic_gpu"
+        android:title="@string/tab_gpu" />
+    <item
+        android:id="@+id/nav_memory"
+        android:icon="@drawable/ic_memory"
+        android:title="@string/tab_memory" />
+    <item
+        android:id="@+id/nav_tools"
+        android:icon="@drawable/ic_tools"
+        android:title="@string/tab_tools" />
+</menu>

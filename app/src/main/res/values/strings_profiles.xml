@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profiles_hint">Saving a profile stores the current device values. Applying a profile validates every node first and only reports success after read-back verification.</string>
+</resources>

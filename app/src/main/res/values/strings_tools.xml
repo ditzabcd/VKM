@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cpu_title">CPU</string>
+    <string name="gpu_title">GPU</string>
+    <string name="memory_title">Memory</string>
+    <string name="tools_title">Tools</string>
+    <string name="kernel_information">Kernel information</string>
+    <string name="system_information">System information</string>
+    <string name="property_viewer">Property viewer</string>
+    <string name="root_checker">Root checker</string>
+    <string name="command_history">Command history</string>
+    <string name="diagnostics">Diagnostics</string>
+    <string name="backup_configuration">Back up configuration</string>
+    <string name="restore_configuration">Restore configuration</string>
+    <string name="about">About VKM</string>
+</resources>
