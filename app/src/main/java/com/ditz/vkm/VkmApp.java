@@ -24,21 +24,32 @@ public final class VkmApp extends Application {
         final Thread.UncaughtExceptionHandler previous =
                 Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
-            write(error);
+            String trace = format(error);
+            write(trace);
+            show(trace);
             if (previous != null) {
                 previous.uncaughtException(thread, error);
             }
         });
     }
 
-    private void write(Throwable error) {
+    private static String format(Throwable error) {
+        StringWriter buffer = new StringWriter();
+        error.printStackTrace(new PrintWriter(buffer));
+        String text = buffer.toString();
+        return text.length() > MAX_CHARS ? text.substring(0, MAX_CHARS) : text;
+    }
+
+    private void show(String trace) {
         try {
-            StringWriter buffer = new StringWriter();
-            error.printStackTrace(new PrintWriter(buffer));
-            String text = buffer.toString();
-            if (text.length() > MAX_CHARS) {
-                text = text.substring(0, MAX_CHARS);
-            }
+            startActivity(CrashActivity.intentFor(this, trace));
+        } catch (Throwable ignored) {
+            // The system crash dialog still runs through the previous handler.
+        }
+    }
+
+    private void write(String text) {
+        try {
             File file = new File(getFilesDir(), CRASH_FILE);
             try (FileOutputStream out = new FileOutputStream(file)) {
                 out.write(text.getBytes(StandardCharsets.UTF_8));
