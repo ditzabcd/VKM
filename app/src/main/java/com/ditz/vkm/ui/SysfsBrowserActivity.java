@@ -43,12 +43,14 @@ public final class SysfsBrowserActivity extends AppCompatActivity {
                 android.R.id.text1, new ArrayList<>());
         listView.setAdapter(adapter);
         listView.setOnItemClickListener((parent, view, position, id) -> open(entries.get(position)));
+        getOnBackPressedDispatcher().addCallback(this,
+                new androidx.activity.OnBackPressedCallback(true) {
+                    @Override
+                    public void handleOnBackPressed() {
+                        back();
+                    }
+                });
         load(START);
-    }
-
-    @Override
-    public void onBackPressed() {
-        back();
     }
 
     private void back() {

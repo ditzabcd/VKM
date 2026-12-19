@@ -52,7 +52,7 @@ public final class Ui {
 
     public static void section(LinearLayout parent, String label) {
         Context context = parent.getContext();
-        TextView view = text(context, label.toUpperCase(), 11f,
+        TextView view = text(context, label.toUpperCase(java.util.Locale.ROOT), 11f,
                 context.getColor(R.color.text_tertiary), false);
         view.setLetterSpacing(0.12f);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(

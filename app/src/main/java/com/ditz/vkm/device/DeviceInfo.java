@@ -66,7 +66,7 @@ public final class DeviceInfo {
         if (release == null || release.trim().isEmpty()) {
             release = "—";
         }
-        String soc = Build.SOC_MODEL;
+        String soc = Build.VERSION.SDK_INT >= 31 ? Build.SOC_MODEL : null;
         if (soc == null || soc.trim().isEmpty() || "unknown".equalsIgnoreCase(soc)) {
             soc = "—";
         }

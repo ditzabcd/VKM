@@ -138,7 +138,7 @@ public final class ProfileRepository {
 
     private static String fileName(String name) {
         StringBuilder sb = new StringBuilder();
-        for (char c : name.toLowerCase().toCharArray()) {
+        for (char c : name.toLowerCase(java.util.Locale.ROOT).toCharArray()) {
             sb.append(Character.isLetterOrDigit(c) ? c : '_');
         }
         return sb + ".json";

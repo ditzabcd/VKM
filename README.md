@@ -11,9 +11,11 @@ Works on any rooted device that exposes the nodes below.
 
 | Area | State |
 | --- | --- |
-| Build | GitHub Actions only (`Android CI`), JDK 17, SDK 36 |
-| APK | `VKM-debug.apk`, `VKM-release-unsigned.apk` artifacts |
-| Device test | pending real-device run on X6886 |
+| Build | GitHub Actions `Android CI` — green on `main` |
+| Verified run | `50519800447`, commit `1323c2a`: compile, unit tests, lint, release, APK packaging all passed |
+| Tests | 32 unit tests, 0 failures (NodeSpec 9, ApplyEngine 8, Profile 6, CpuCluster 5, SuShell 4) |
+| APK | `VKM-debug.apk` 5.789.811 B SHA-256 `bf8d5227db1418e085231f57dd14fa614a1f0d78bf6bf2270e34dd7e73cd265f`; `VKM-release-unsigned.apk` 4.700.020 B SHA-256 `69c4c33b973031f1e3f25169d82163d65f2ce342707d1aa43ca42ee35079ee1d` (run 50519800447) |
+| Device test | pending install on X6886 |
 | Root providers | KernelSU Next, KernelSU, Magisk, APatch (probed, not assumed) |
 
 ## Features
@@ -41,8 +43,8 @@ rollback of the whole batch on any failure.
 ## Safety rules
 
 - Only `/sys/**` and `/proc/sys/**` paths can be written.
-- Values are restricted to `[A-Za-z0-9_.:+-]`, 64 chars max, and must be inside
-  the driver reported list/range.
+- Values are restricted to `[A-Za-z0-9_.:+-]`, 64 chars max, no surrounding
+  whitespace, and must be inside the driver reported list/range.
 - Frequencies and governors are offered only from `scaling_available_*`.
 - No LMKD / Android memory-management changes, no thermal overrides, no
   partition or block-device writes, no free root shell, no kernel flashing.

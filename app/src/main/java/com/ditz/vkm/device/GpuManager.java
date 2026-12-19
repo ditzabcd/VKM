@@ -47,7 +47,7 @@ public final class GpuManager {
         }
         Arrays.sort(entries, Comparator.comparing(File::getName));
         for (File dir : entries) {
-            String lower = dir.getName().toLowerCase();
+            String lower = dir.getName().toLowerCase(java.util.Locale.ROOT);
             boolean match = false;
             for (String hint : DEVFREQ_HINTS) {
                 if (lower.contains(hint)) {

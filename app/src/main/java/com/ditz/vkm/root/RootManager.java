@@ -113,7 +113,7 @@ public final class RootManager {
         lastError = "";
         if (hasKsu) {
             providerVersion = probeKsuVersion();
-            provider = providerVersion.toLowerCase().contains("next")
+            provider = providerVersion.toLowerCase(java.util.Locale.ROOT).contains("next")
                     ? RootProvider.KERNELSU_NEXT : RootProvider.KERNELSU;
         } else if (hasMagisk) {
             provider = RootProvider.MAGISK;
