@@ -10,3 +10,8 @@ captures/
 *.apk
 *.aab
 docs/reports/
+
+# CI artifacts
+/dist-ci/
+VKM-debug.apk
+VKM-release-unsigned.apk
