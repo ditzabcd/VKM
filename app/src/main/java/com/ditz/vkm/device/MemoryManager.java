@@ -57,9 +57,6 @@ public final class MemoryManager {
                 }
             }
         }
-        if (snapshot.availableKb == 0) {
-            snapshot.availableKb = parseKb(ProcFiles.readAll("/proc/meminfo"));
-        }
         String disksize = access.read("/sys/block/zram0/disksize");
         if (disksize != null) {
             snapshot.zramDisksizeBytes = parseLong(disksize, 0);
