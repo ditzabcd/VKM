@@ -48,14 +48,34 @@ public abstract class BaseFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         content = view.findViewById(R.id.content);
-        repo = DeviceRepository.get(requireContext());
         baseline = BaselineStore.get(requireContext());
         profiles = ProfileRepository.get(requireContext());
-        build(content);
-        built = true;
-        if (started) {
-            startTicker();
+        repo = DeviceRepository.peek();
+        if (repo != null) {
+            build(content);
+            built = true;
+            if (started) {
+                startTicker();
+            }
+            return;
         }
+        // Discovery probes root once; keep it off the main thread so a root
+        // prompt can never block the UI thread.
+        Tasks.io(() -> {
+            DeviceRepository loaded = DeviceRepository.get(requireContext());
+            Tasks.main(() -> {
+                if (!isAdded() || built) {
+                    return;
+                }
+                repo = loaded;
+                build(content);
+                built = true;
+                if (started) {
+                    startTicker();
+                }
+                render();
+            });
+        });
     }
 
     @Override

@@ -38,6 +38,11 @@ public final class DeviceRepository {
         refresh();
     }
 
+    /** @return the already initialised repository, or null before discovery. */
+    public static DeviceRepository peek() {
+        return instance;
+    }
+
     public static DeviceRepository get(Context context) {
         DeviceRepository local = instance;
         if (local == null) {
