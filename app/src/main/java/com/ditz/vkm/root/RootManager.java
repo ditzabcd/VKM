@@ -75,56 +75,54 @@ public final class RootManager {
         if (provider != null) {
             return;
         }
-        try {
-            RootResult result = shell.exec(
-                    "id -u; ls -d /data/adb/ksu /data/adb/magisk /data/adb/ap 2>/dev/null",
-                    DEFAULT_TIMEOUT_MS);
-            String out = result.text();
-            if (!result.ok() || out.isEmpty()) {
-                provider = RootProvider.NONE;
-                available = false;
-                lastError = result.timedOut ? "root prompt timed out"
-                        : (result.stderr.trim().isEmpty() ? "su returned no root shell"
-                        : result.stderr.trim());
-                return;
+        RootResult result = shell.exec(
+                "id -u; ls -d /data/adb/ksu /data/adb/magisk /data/adb/ap 2>/dev/null",
+                DEFAULT_TIMEOUT_MS);
+        String out = result.text();
+        if (!result.ok() || out.isEmpty()) {
+            provider = RootProvider.NONE;
+            available = false;
+            lastError = result.timedOut ? "root prompt timed out"
+                    : (result.stderr.trim().isEmpty() ? "su returned no root shell"
+                    : result.stderr.trim());
+            return;
+        }
+        String[] lines = out.split("\n");
+        boolean rootUid = false;
+        boolean hasKsu = false;
+        boolean hasMagisk = false;
+        boolean hasAp = false;
+        for (String raw : lines) {
+            String line = raw.trim();
+            if (line.equals("0")) {
+                rootUid = true;
+            } else if (line.contains("/data/adb/ksu")) {
+                hasKsu = true;
+            } else if (line.contains("/data/adb/magisk")) {
+                hasMagisk = true;
+            } else if (line.contains("/data/adb/ap")) {
+                hasAp = true;
             }
-            String[] lines = out.split("\n");
-            boolean rootUid = false;
-            boolean hasKsu = false;
-            boolean hasMagisk = false;
-            boolean hasAp = false;
-            for (String raw : lines) {
-                String line = raw.trim();
-                if (line.equals("0")) {
-                    rootUid = true;
-                } else if (line.contains("/data/adb/ksu")) {
-                    hasKsu = true;
-                } else if (line.contains("/data/adb/magisk")) {
-                    hasMagisk = true;
-                } else if (line.contains("/data/adb/ap")) {
-                    hasAp = true;
-                }
-            }
-            available = rootUid;
-            if (!rootUid) {
-                provider = RootProvider.NONE;
-                lastError = "su executed but uid is not 0 (denied?)";
-                return;
-            }
-            lastError = "";
-            if (hasKsu) {
-                providerVersion = probeKsuVersion();
-                provider = providerVersion.toLowerCase().contains("next")
-                        ? RootProvider.KERNELSU_NEXT : RootProvider.KERNELSU;
-            } else if (hasMagisk) {
-                provider = RootProvider.MAGISK;
-                providerVersion = "";
-            } else if (hasAp) {
-                provider = RootProvider.APATCH;
-                providerVersion = "";
-            } else {
-                provider = RootProvider.UNKNOWN;
-            }
+        }
+        available = rootUid;
+        if (!rootUid) {
+            provider = RootProvider.NONE;
+            lastError = "su executed but uid is not 0 (denied?)";
+            return;
+        }
+        lastError = "";
+        if (hasKsu) {
+            providerVersion = probeKsuVersion();
+            provider = providerVersion.toLowerCase().contains("next")
+                    ? RootProvider.KERNELSU_NEXT : RootProvider.KERNELSU;
+        } else if (hasMagisk) {
+            provider = RootProvider.MAGISK;
+            providerVersion = "";
+        } else if (hasAp) {
+            provider = RootProvider.APATCH;
+            providerVersion = "";
+        } else {
+            provider = RootProvider.UNKNOWN;
         }
     }
 
