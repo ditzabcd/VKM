@@ -92,6 +92,9 @@ public final class NodeSpec {
         if (v.isEmpty()) {
             return "value is empty";
         }
+        if (!v.equals(value)) {
+            return "value has surrounding whitespace";
+        }
         if (!isSafeValue(v)) {
             return "value contains unsupported characters";
         }

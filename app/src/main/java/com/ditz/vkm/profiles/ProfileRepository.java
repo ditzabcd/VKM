@@ -5,6 +5,7 @@ import android.content.Context;
 import com.ditz.vkm.device.DeviceRepository;
 import com.ditz.vkm.sysfs.NodeSpec;
 
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.File;
@@ -69,7 +70,7 @@ public final class ProfileRepository {
                 out.write(profile.toJson().toString(2).getBytes(StandardCharsets.UTF_8));
                 out.flush();
                 return true;
-            } catch (IOException e) {
+            } catch (IOException | JSONException e) {
                 return false;
             }
         }
@@ -83,7 +84,11 @@ public final class ProfileRepository {
     }
 
     public String exportString(Profile profile) {
-        return profile.toJson().toString(2);
+        try {
+            return profile.toJson().toString(2);
+        } catch (JSONException e) {
+            return profile.toJson().toString();
+        }
     }
 
     public Profile importString(String json) throws Exception {

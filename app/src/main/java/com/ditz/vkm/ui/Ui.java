@@ -154,7 +154,7 @@ public final class Ui {
         if (title != null && !title.isEmpty()) {
             TextView heading = text(context, title, 15f,
                     context.getColor(R.color.text_primary), false);
-            heading.setTypeface(Typeface.create(heading.getTypeface(), Typeface.MEDIUM));
+            heading.setTypeface(heading.getTypeface(), Typeface.BOLD);
             LinearLayout.LayoutParams headingParams = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             headingParams.bottomMargin = dp(context, 4);

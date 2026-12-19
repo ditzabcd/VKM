@@ -132,7 +132,8 @@ public abstract class BaseFragment extends Fragment {
         String message = spec.path + "\n\n"
                 + display(spec, current) + " → " + display(spec, value);
         Ui.confirm(requireContext(), spec.label, message,
-                () -> executeChanges(List.of(new ApplyEngine.Change(spec, value))));
+                () -> executeChanges(
+                        java.util.Collections.singletonList(new ApplyEngine.Change(spec, value))));
     }
 
     protected void executeChanges(List<ApplyEngine.Change> changes) {
