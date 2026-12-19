@@ -12,9 +12,9 @@ Works on any rooted device that exposes the nodes below.
 | Area | State |
 | --- | --- |
 | Build | GitHub Actions `Android CI` — green on `main` |
-| Verified run | `50519800447`, commit `1323c2a`: compile, unit tests, lint, release, APK packaging all passed |
+| Verified run | `50520671416`, commit `28e2798`: compile, unit tests, lint, release, APK packaging all passed |
 | Tests | 32 unit tests, 0 failures (NodeSpec 9, ApplyEngine 8, Profile 6, CpuCluster 5, SuShell 4) |
-| APK | `VKM-debug.apk` 5.789.811 B SHA-256 `bf8d5227db1418e085231f57dd14fa614a1f0d78bf6bf2270e34dd7e73cd265f`; `VKM-release-unsigned.apk` 4.700.020 B SHA-256 `69c4c33b973031f1e3f25169d82163d65f2ce342707d1aa43ca42ee35079ee1d` (run 50519800447) |
+| APK | `VKM-debug.apk` SHA-256 `20dc56bc23bd3bff033954b2bfba43c7f6a926f068824098ab697b04201b719b`; `VKM-release-unsigned.apk` SHA-256 `5736724d919fe135ff182adf8d5d6ffb8524d9442efe25dd8f7ef33b6c5c80d3` |
 | Device test | pending install on X6886 |
 | Root providers | KernelSU Next, KernelSU, Magisk, APatch (probed, not assumed) |
 
