@@ -54,15 +54,6 @@
 
 
 
-        <service
-            android:name=".service.BootApplyService"
-            android:enabled="true"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Applies saved kernel settings after device boot with a countdown notification." />
-        </service>
 
 
 

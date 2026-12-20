@@ -95,14 +95,6 @@ fun GpuScreen(viewModel: GpuViewModel = viewModel(), onOpenDrawer: () -> Unit = 
                 subValue = gpuStatus.currentFreq
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
-            BootToggleCard(
-                enabled = bootEnabled,
-                onToggle = { viewModel.toggleBootEnabled(it) },
-                interactive = true,
-                subtitle = stringResource(com.ditz.vkm.R.string.apply_on_boot_desc)
-            )
-
             Spacer(modifier = Modifier.height(24.dp))
             SectionHeader(stringResource(com.ditz.vkm.R.string.graphics_information))
             ElevatedCard(

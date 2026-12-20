@@ -99,11 +99,6 @@ fun StorageScreen(viewModel: StorageViewModel = viewModel(), onOpenDrawer: () ->
                 }
 
                 uiState?.let { state ->
-                    BootToggleCard(
-                        enabled = bootEnabled,
-                        onToggle = { viewModel.toggleBootEnabled(it) }
-                    )
-
                     val internalStorage = state.partitions.find { it.mountPoint == "/data" }
                     val systemStorage = state.partitions.find { it.mountPoint == "/system" }
 

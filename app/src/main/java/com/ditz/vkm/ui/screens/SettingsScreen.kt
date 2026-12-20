@@ -526,15 +526,6 @@ fun SettingsScreen(
                             }
                         )
                         HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                        SwitchRow(
-                            label = stringResource(com.ditz.vkm.R.string.reset_on_reboot),
-                            checked = resetOnBoot,
-                            onCheckedChange = {
-                                resetOnBoot = it
-                                BatteryStatsResetPrefs.setOnBoot(context, it)
-                            }
-                        )
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.End

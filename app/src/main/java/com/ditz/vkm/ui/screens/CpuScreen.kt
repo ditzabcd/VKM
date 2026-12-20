@@ -151,16 +151,6 @@ fun CpuScreen(viewModel: CpuViewModel = viewModel(), onOpenDrawer: () -> Unit = 
 
 
             item {
-                Spacer(modifier = Modifier.height(16.dp))
-                BootToggleCard(
-                    enabled = bootEnabled,
-                    onToggle = { viewModel.toggleBootEnabled(it) },
-                    interactive = true,
-                    subtitle = stringResource(com.ditz.vkm.R.string.apply_on_boot_desc)
-                )
-            }
-
-            item {
                 SectionHeader(stringResource(com.ditz.vkm.R.string.cpu_clusters))
             }
 

@@ -132,13 +132,6 @@ fun RamScreen(viewModel: RamViewModel = viewModel(), onOpenDrawer: () -> Unit = 
                 ) {
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    BootToggleCard(
-                        enabled = bootEnabled,
-                        onToggle = { viewModel.toggleBootEnabled(it) }
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
                     // Removed top progress indicator in favor of LoadingOverlay
 
                     errorMessage?.let { msg ->
