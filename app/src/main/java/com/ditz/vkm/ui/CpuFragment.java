@@ -22,7 +22,7 @@ public final class CpuFragment extends BaseFragment {
         TextView min;
         TextView max;
         TextView current;
-        final List<TextView> coreLoad = new ArrayList<>();
+        final List<Ui.BarRow> coreLoad = new ArrayList<>();
     }
 
     private final List<ClusterRows> clusterRows = new ArrayList<>();
@@ -54,8 +54,8 @@ public final class CpuFragment extends BaseFragment {
 
             int cores = cluster.coreCount;
             for (int i = 0; i < cores; i++) {
-                TextView load = card.row("CPU" + (cluster.firstCpu + i), "—");
-                rows.coreLoad.add(load);
+                rows.coreLoad.add(card.barRow("CPU" + (cluster.firstCpu + i),
+                        requireContext().getColor(R.color.accent)));
             }
             if (cluster.scalingDriver != null && !cluster.scalingDriver.isEmpty()) {
                 card.note("Driver: " + cluster.scalingDriver);
@@ -92,7 +92,7 @@ public final class CpuFragment extends BaseFragment {
                 int cpu = cluster.firstCpu + i;
                 double percent = cpu < repo.load.corePercent.length
                         ? repo.load.corePercent[cpu] : -1;
-                rows.coreLoad.get(i).setText(Fmt.percent(percent));
+                rows.coreLoad.get(i).setPercent(percent);
             }
         }
         driverValue.setText(repo.clusters.isEmpty()
@@ -132,6 +132,11 @@ public final class CpuFragment extends BaseFragment {
             return;
         }
         List<Long> ascending = rows.cluster.freqsKhz;
+        if (ascending.isEmpty()) {
+            Ui.info(requireContext(), spec.label,
+                    "The driver does not report a frequency table for this cluster.");
+            return;
+        }
         List<Long> descending = new ArrayList<>(ascending);
         Collections.reverse(descending);
         List<String> labels = new ArrayList<>(descending.size());

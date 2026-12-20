@@ -7,9 +7,6 @@ import android.view.View;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
@@ -39,11 +36,7 @@ public final class MainActivity extends AppCompatActivity {
         bottomNav = findViewById(R.id.bottom_nav);
         View root = findViewById(R.id.root);
 
-        ViewCompat.setOnApplyWindowInsetsListener(root, (view, insets) -> {
-            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-            return insets;
-        });
+        Ui.applyInsets(root);
 
         toolbar.setOnMenuItemClickListener(item -> {
             if (item.getItemId() == R.id.action_settings) {
@@ -97,7 +90,9 @@ public final class MainActivity extends AppCompatActivity {
     private void show(int itemId) {
         FragmentManager manager = getSupportFragmentManager();
         Fragment target = manager.findFragmentByTag(tagFor(itemId));
-        FragmentTransaction transaction = manager.beginTransaction().setReorderingAllowed(true);
+        FragmentTransaction transaction = manager.beginTransaction()
+                .setReorderingAllowed(true)
+                .setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out);
         if (target == null) {
             target = create(itemId);
             transaction.add(R.id.container, target, tagFor(itemId));

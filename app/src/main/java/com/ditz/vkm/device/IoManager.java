@@ -90,6 +90,19 @@ public final class IoManager {
         return devices;
     }
 
+    /** Returns the bracketed active scheduler out of "[mq-deadline] none". */
+    public static String currentScheduler(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        for (String token : raw.trim().split("\\s+")) {
+            if (token.startsWith("[")) {
+                return token.replace("[", "").replace("]", "");
+            }
+        }
+        return raw.trim();
+    }
+
     private static long parseLong(String value, long fallback) {
         if (value == null) {
             return fallback;

@@ -32,7 +32,7 @@ public final class RootNodeAccessTest {
         RecordingShell shell = new RecordingShell();
         RootNodeAccess access = new RootNodeAccess(shell);
 
-        assertTrue(access.exists("/proc/stat"));
+        assertTrue(access.exists("/proc/sys/kernel/osrelease"));
         assertFalse(access.exists("/sys/vkm/definitely-missing"));
         assertFalse(access.exists("/etc/passwd"));
         assertEquals(0, shell.commands.size());

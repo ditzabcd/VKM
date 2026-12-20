@@ -35,7 +35,9 @@ public final class SysfsBrowserActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_sysfs_browser);
+        Ui.applyInsets(findViewById(R.id.root));
         MaterialToolbar toolbar = findViewById(R.id.toolbar);
+        toolbar.setTitle(R.string.sysfs_browser);
         toolbar.setNavigationOnClickListener(v -> back());
         pathView = findViewById(R.id.path);
         listView = findViewById(R.id.list);

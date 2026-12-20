@@ -18,7 +18,7 @@ public final class GpuFragment extends BaseFragment {
     private TextView nameValue;
     private TextView frequencyValue;
     private TextView rangeValue;
-    private TextView loadValue;
+    private Ui.BarRow loadBar;
     private TextView governorValue;
     private TextView minValue;
     private TextView maxValue;
@@ -30,7 +30,7 @@ public final class GpuFragment extends BaseFragment {
         nameValue = info.row("Name", "—");
         frequencyValue = info.row("Current frequency", "—");
         rangeValue = info.row("Frequency range", "—");
-        loadValue = info.row("Load", "—");
+        loadBar = info.barRow("Load", requireContext().getColor(R.color.accent));
         if (gpu.supported) {
             info.note("Detected via " + gpu.source + ".");
         } else {
@@ -73,7 +73,7 @@ public final class GpuFragment extends BaseFragment {
         } else {
             rangeValue.setText("—");
         }
-        loadValue.setText(gpu.loadPercent >= 0 ? Fmt.percent(gpu.loadPercent) : "—");
+        loadBar.setPercent(gpu.loadPercent);
         if (governorValue != null) {
             String governor = repo.access.read(gpu.governorSpec.path);
             governorValue.setText(governor == null ? "—" : governor);

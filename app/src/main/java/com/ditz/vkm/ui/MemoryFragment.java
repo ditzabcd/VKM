@@ -16,7 +16,7 @@ import java.util.List;
 public final class MemoryFragment extends BaseFragment {
 
     private TextView totalValue;
-    private TextView usedValue;
+    private Ui.BarRow usedBar;
     private TextView availableValue;
     private TextView cachedValue;
     private TextView swapValue;
@@ -41,7 +41,7 @@ public final class MemoryFragment extends BaseFragment {
     protected void build(LinearLayout content) {
         Ui.Card memory = Ui.card(requireContext(), "Memory");
         totalValue = memory.row("Total", "—");
-        usedValue = memory.row("Used", "—");
+        usedBar = memory.barRow("Used", requireContext().getColor(R.color.accent));
         availableValue = memory.row("Available", "—");
         cachedValue = memory.row("Cached", "—");
         swapValue = memory.row("Swap", "—");
@@ -98,9 +98,14 @@ public final class MemoryFragment extends BaseFragment {
         MemoryManager.Snapshot memory = MemoryManager.read(repo.access);
         totalValue.setText(memory.totalKb > 0 ? Fmt.memKb(memory.totalKb) : "—");
         if (memory.totalKb > 0) {
-            usedValue.setText(Fmt.memKb(Math.max(0, memory.totalKb - memory.availableKb)));
+            long usedKb = Math.max(0, memory.totalKb - memory.availableKb);
+            usedBar.set(Fmt.memKb(usedKb), usedKb * 100.0 / memory.totalKb);
             availableValue.setText(Fmt.memKb(memory.availableKb));
             cachedValue.setText(Fmt.memKb(memory.cachedKb));
+        } else {
+            usedBar.set("—", 0);
+            availableValue.setText("—");
+            cachedValue.setText("—");
         }
         swapValue.setText(memory.swapTotalKb > 0
                 ? Fmt.memKb(memory.swapTotalKb - memory.swapFreeKb)
@@ -114,8 +119,8 @@ public final class MemoryFragment extends BaseFragment {
         }
         for (DeviceRows rows : deviceRows) {
             if (rows.device.schedulerSpec != null) {
-                rows.scheduler.setText(Fmt.orUnknown(
-                        repo.access.read(rows.device.schedulerSpec.path)));
+                rows.scheduler.setText(Fmt.orUnknown(IoManager.currentScheduler(
+                        repo.access.read(rows.device.schedulerSpec.path))));
             }
             if (rows.device.readAheadSpec != null) {
                 rows.readAhead.setText(Fmt.orUnknown(

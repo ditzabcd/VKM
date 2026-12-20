@@ -102,6 +102,13 @@ public final class Ui {
             line.addView(name);
             line.addView(val);
             if (onClick != null) {
+                TextView chevron = text(context, "\u203a", 16f,
+                        context.getColor(R.color.text_tertiary), false);
+                LinearLayout.LayoutParams chevronParams = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                chevronParams.leftMargin = dp(context, 6);
+                chevron.setLayoutParams(chevronParams);
+                line.addView(chevron);
                 TypedValue selectable = new TypedValue();
                 context.getTheme().resolveAttribute(android.R.attr.selectableItemBackground,
                         selectable, true);
@@ -111,6 +118,19 @@ public final class Ui {
             }
             body.addView(line);
             return val;
+        }
+
+        /** Label row plus an animated usage bar underneath. */
+        public BarRow barRow(String label, int fillColor) {
+            Context context = root.getContext();
+            TextView value = row(label, "—");
+            BarView bar = new BarView(context, fillColor);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 5));
+            params.topMargin = dp(context, 2);
+            params.bottomMargin = dp(context, 8);
+            body.addView(bar, params);
+            return new BarRow(value, bar);
         }
 
         public void note(String message) {
@@ -132,6 +152,86 @@ public final class Ui {
             params.topMargin = dp(context, 6);
             params.bottomMargin = dp(context, 2);
             body.addView(view, params);
+        }
+    }
+
+    /** Handle for a value row with a bar underneath. */
+    public static final class BarRow {
+        public final TextView value;
+        public final BarView bar;
+
+        BarRow(TextView value, BarView bar) {
+            this.value = value;
+            this.bar = bar;
+        }
+
+        public void setPercent(double percent) {
+            value.setText(com.ditz.vkm.util.Fmt.percent(percent));
+            bar.setPercent(percent);
+        }
+
+        public void set(String text, double percent) {
+            value.setText(text);
+            bar.setPercent(percent);
+        }
+    }
+
+    /** Thin rounded bar that eases to the new value instead of snapping. */
+    public static final class BarView extends View {
+        private final android.graphics.Paint trackPaint =
+                new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Paint fillPaint =
+                new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.RectF rect = new android.graphics.RectF();
+        private float fraction;
+        private android.animation.ValueAnimator animator;
+
+        BarView(Context context, int fillColor) {
+            super(context);
+            trackPaint.setColor(context.getColor(R.color.surface_high));
+            fillPaint.setColor(fillColor);
+        }
+
+        public void setPercent(double percent) {
+            float target = percent < 0 || Double.isNaN(percent)
+                    ? 0f : (float) Math.min(100.0, percent) / 100f;
+            if (animator != null) {
+                animator.cancel();
+            }
+            animator = android.animation.ValueAnimator.ofFloat(fraction, target);
+            animator.setDuration(260);
+            animator.setInterpolator(new android.view.animation.DecelerateInterpolator());
+            animator.addUpdateListener(animation -> {
+                fraction = (float) animation.getAnimatedValue();
+                invalidate();
+            });
+            animator.start();
+        }
+
+        @Override
+        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec),
+                    dp(getContext(), 5));
+        }
+
+        @Override
+        protected void onDraw(android.graphics.Canvas canvas) {
+            float radius = getHeight() / 2f;
+            rect.set(0f, 0f, getWidth(), getHeight());
+            canvas.drawRoundRect(rect, radius, radius, trackPaint);
+            if (fraction > 0f) {
+                rect.set(0f, 0f, Math.max(getHeight(), getWidth() * fraction), getHeight());
+                canvas.drawRoundRect(rect, radius, radius, fillPaint);
+            }
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            if (animator != null) {
+                animator.cancel();
+                animator = null;
+            }
+            super.onDetachedFromWindow();
         }
     }
 
@@ -165,6 +265,21 @@ public final class Ui {
 
     public static void addCard(LinearLayout parent, Card card) {
         parent.addView(card.root);
+    }
+
+    /** Keeps toolbars and content clear of status and navigation insets (Android 15+ edge to edge). */
+    public static void applyInsets(View root) {
+        final int baseLeft = root.getPaddingLeft();
+        final int baseTop = root.getPaddingTop();
+        final int baseRight = root.getPaddingRight();
+        final int baseBottom = root.getPaddingBottom();
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root, (view, insets) -> {
+            androidx.core.graphics.Insets bars = insets.getInsets(
+                    androidx.core.view.WindowInsetsCompat.Type.systemBars());
+            view.setPadding(baseLeft + bars.left, baseTop + bars.top,
+                    baseRight + bars.right, baseBottom + bars.bottom);
+            return insets;
+        });
     }
 
     public static void confirm(Context context, String title, String message, Runnable onConfirm) {

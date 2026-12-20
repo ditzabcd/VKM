@@ -211,6 +211,17 @@ public final class ToolsFragment extends BaseFragment {
 
     private void showDiagnostics() {
         RootManager manager = RootManager.get();
+        Tasks.io(() -> {
+            manager.detect();
+            Tasks.main(this::showDiagnosticsNow);
+        });
+    }
+
+    private void showDiagnosticsNow() {
+        if (!isAdded()) {
+            return;
+        }
+        RootManager manager = RootManager.get();
         StringBuilder sb = new StringBuilder();
         sb.append("Package      : ").append(requireContext().getPackageName()).append('\n');
         sb.append("Version      : ").append(appVersion()).append('\n');

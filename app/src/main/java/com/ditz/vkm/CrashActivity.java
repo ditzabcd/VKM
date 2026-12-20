@@ -54,6 +54,7 @@ public final class CrashActivity extends Activity {
         root.addView(copy);
 
         setContentView(root);
+        com.ditz.vkm.ui.Ui.applyInsets(root);
     }
 
     @Override

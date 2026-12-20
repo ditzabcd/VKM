@@ -20,17 +20,17 @@ public final class HomeFragment extends BaseFragment {
     private TextView androidValue;
     private TextView patchValue;
     private TextView uptimeValue;
-    private TextView usageValue;
-    private TextView cpuTempValue;
+    private Ui.BarRow usageBar;
     private TextView coresValue;
+    private TextView cpuTempValue;
 
-    private TextView batteryLevel;
     private TextView batteryStatus;
     private TextView batteryTemp;
     private TextView batteryVoltage;
     private TextView batteryCurrent;
+    private Ui.BarRow batteryBar;
 
-    private TextView ramUsed;
+    private Ui.BarRow ramBar;
     private TextView ramAvailable;
     private TextView ramCached;
     private TextView swapValue;
@@ -38,7 +38,7 @@ public final class HomeFragment extends BaseFragment {
 
     private TextView gpuName;
     private TextView gpuFreq;
-    private TextView gpuLoad;
+    private Ui.BarRow gpuBar;
 
     @Override
     protected void build(LinearLayout content) {
@@ -55,13 +55,13 @@ public final class HomeFragment extends BaseFragment {
 
         Ui.section(content, "Pressure");
         Ui.Card cpu = Ui.card(requireContext(), "CPU");
-        usageValue = cpu.row("Usage", "—");
+        usageBar = cpu.barRow("Usage", requireContext().getColor(R.color.accent));
         coresValue = cpu.row("Cores online", "—");
         cpuTempValue = cpu.row("Temperature", "—");
         Ui.addCard(content, cpu);
 
         Ui.Card battery = Ui.card(requireContext(), "Battery");
-        batteryLevel = battery.row("Level", "—");
+        batteryBar = battery.barRow("Level", requireContext().getColor(R.color.positive));
         batteryStatus = battery.row("Status", "—");
         batteryTemp = battery.row("Temperature", "—");
         batteryVoltage = battery.row("Voltage", "—");
@@ -70,7 +70,7 @@ public final class HomeFragment extends BaseFragment {
 
         Ui.section(content, "Memory and GPU");
         Ui.Card memory = Ui.card(requireContext(), "Memory");
-        ramUsed = memory.row("Used", "—");
+        ramBar = memory.barRow("Used", requireContext().getColor(R.color.accent));
         ramAvailable = memory.row("Available", "—");
         ramCached = memory.row("Cached", "—");
         swapValue = memory.row("Swap", "—");
@@ -80,7 +80,7 @@ public final class HomeFragment extends BaseFragment {
         Ui.Card gpu = Ui.card(requireContext(), "GPU");
         gpuName = gpu.row("Name", "—");
         gpuFreq = gpu.row("Frequency", "—");
-        gpuLoad = gpu.row("Load", "—");
+        gpuBar = gpu.barRow("Load", requireContext().getColor(R.color.accent));
         Ui.addCard(content, gpu);
     }
 
@@ -100,7 +100,7 @@ public final class HomeFragment extends BaseFragment {
         patchValue.setText(repo.info.securityPatch);
         uptimeValue.setText(CpuLoad.readUptime(repo.access));
 
-        usageValue.setText(Fmt.percent(repo.load.totalPercent));
+        usageBar.setPercent(repo.load.totalPercent);
         int online = 0;
         int total = 0;
         for (com.ditz.vkm.device.CpuCluster cluster : repo.clusters) {
@@ -118,7 +118,7 @@ public final class HomeFragment extends BaseFragment {
         cpuTempValue.setText(Double.isNaN(cpuTemp) ? "—" : Fmt.temp(cpuTemp));
 
         BatteryReader.Snapshot battery = BatteryReader.read(requireContext());
-        batteryLevel.setText(battery.percent >= 0 ? battery.percent + "%" : "—");
+        batteryBar.set(battery.percent >= 0 ? battery.percent + "%" : "—", battery.percent);
         batteryStatus.setText(battery.status + " · " + battery.plugged);
         batteryTemp.setText(Double.isNaN(battery.temperatureC)
                 ? "—" : Fmt.temp(battery.temperatureC));
@@ -135,12 +135,12 @@ public final class HomeFragment extends BaseFragment {
         MemoryManager.Snapshot memory = MemoryManager.read(repo.access);
         if (memory.totalKb > 0) {
             long usedKb = Math.max(0, memory.totalKb - memory.availableKb);
-            ramUsed.setText(Fmt.memKb(usedKb));
+            ramBar.set(Fmt.memKb(usedKb), usedKb * 100.0 / memory.totalKb);
             ramAvailable.setText(Fmt.memKb(memory.availableKb)
                     + " of " + Fmt.memKb(memory.totalKb));
             ramCached.setText(Fmt.memKb(memory.cachedKb));
         } else {
-            ramUsed.setText("—");
+            ramBar.set("—", 0);
             ramAvailable.setText("—");
             ramCached.setText("—");
         }
@@ -161,12 +161,11 @@ public final class HomeFragment extends BaseFragment {
             gpuName.setText(repo.gpu.name);
             gpuFreq.setText(repo.gpu.currentText() + (repo.gpu.maxHz > 0
                     ? " / " + Fmt.hz(repo.gpu.maxHz) : ""));
-            gpuLoad.setText(repo.gpu.loadPercent >= 0
-                    ? Fmt.percent(repo.gpu.loadPercent) : "—");
+            gpuBar.setPercent(repo.gpu.loadPercent);
         } else {
             gpuName.setText(getString(R.string.unsupported));
             gpuFreq.setText("—");
-            gpuLoad.setText("—");
+            gpuBar.setPercent(-1);
         }
     }
 }
