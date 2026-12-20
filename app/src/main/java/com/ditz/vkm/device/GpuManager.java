@@ -39,6 +39,45 @@ public final class GpuManager {
         return kernel != null ? kernel : new GpuInfo();
     }
 
+    /**
+     * Re-reads only the runtime values of an already discovered GPU. Full
+     * discovery probes many candidate nodes and must not run on every tick.
+     */
+    public static void refresh(NodeAccess access, GpuInfo info) {
+        if (info == null || !info.supported) {
+            return;
+        }
+        if ("devfreq".equals(info.source)) {
+            String base = "/sys/class/devfreq/" + info.name;
+            info.currentHz = parseLong(access.read(base + "/cur_freq"), info.currentHz);
+            info.loadPercent = readUtil(access, base);
+            return;
+        }
+        if (info.source.startsWith("/proc/gpufreq")) {
+            String text = ProcFiles.readAll(info.source);
+            if (text == null) {
+                text = access.read(info.source);
+            }
+            if (text != null) {
+                Matcher current = CURRENT_KHZ.matcher(text);
+                if (current.find()) {
+                    info.currentHz = parseLong(current.group(1), 0) * 1000L;
+                }
+                Matcher util = UTIL.matcher(text);
+                if (util.find()) {
+                    info.loadPercent = clampPercent(parseLong(util.group(2), -1));
+                }
+            }
+            return;
+        }
+        if ("/sys/kernel/gpu".equals(info.source)) {
+            info.currentHz = parseLong(access.read("/sys/kernel/gpu/gpu_clock"),
+                    info.currentHz) * 1000L;
+            info.loadPercent = clampPercent(parseLong(
+                    access.read("/sys/kernel/gpu/gpu_busy"), -1));
+        }
+    }
+
     private static GpuInfo fromDevfreq(NodeAccess access) {
         File root = new File("/sys/class/devfreq");
         File[] entries = root.listFiles();

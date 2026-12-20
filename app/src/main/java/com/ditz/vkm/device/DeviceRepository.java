@@ -62,21 +62,7 @@ public final class DeviceRepository {
         for (CpuCluster cluster : clusters) {
             cluster.refresh(access);
         }
-        // ponytail: GPU re-probe per visible tick (~6 stat calls); add a watch list
-        // if a device ever shows measurable cost.
-        GpuInfo rediscovered = GpuManager.discover(access);
-        gpu.supported = rediscovered.supported;
-        gpu.name = rediscovered.name;
-        gpu.source = rediscovered.source;
-        gpu.currentHz = rediscovered.currentHz;
-        gpu.minHz = rediscovered.minHz;
-        gpu.maxHz = rediscovered.maxHz;
-        gpu.loadPercent = rediscovered.loadPercent;
-        gpu.freqsHz.clear();
-        gpu.freqsHz.addAll(rediscovered.freqsHz);
-        gpu.governorSpec = rediscovered.governorSpec;
-        gpu.minSpec = rediscovered.minSpec;
-        gpu.maxSpec = rediscovered.maxSpec;
+        GpuManager.refresh(access, gpu);
         load.sample();
     }
 

@@ -21,6 +21,16 @@ android {
         }
     }
 
+    signingConfigs {
+        // Committed debug key so every CI build upgrades the previous install.
+        debug {
+            storeFile rootProject.file('ci/debug.keystore')
+            storePassword 'android'
+            keyAlias 'vkmdebug'
+            keyPassword 'android'
+        }
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
