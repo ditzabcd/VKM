@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">MKM</string>
+    <string name="app_name">VKM</string>
     <string name="kernel_format">Kernel: %s</string>
     <string name="access_denied">Access denied. Please enable Shizuku or grant Root access to use all features.</string>
     <string name="quick_access">QUICK ACCESS</string>
@@ -64,10 +64,10 @@
     <string name="invalid_number">Invalid number</string>
     <string name="reset_now">Reset now</string>
     <string name="star_on_github">Star on GitHub</string>
-    <string name="mkm_project_desc">MKM - If you like this project, please give it a star!</string>
-    <string name="join_mkm_community">Join MKM Community</string>
-    <string name="discord_desc">Chat with other MKM users and developers on Discord</string>
-    <string name="minimal_kernel_manager">Minimal Kernel Manager</string>
+    <string name="mkm_project_desc">VKM - open source kernel manager for MediaTek devices.</string>
+    <string name="join_mkm_community">Project source</string>
+    <string name="discord_desc">Read the source and report issues</string>
+    <string name="minimal_kernel_manager">Void Kernel Manager</string>
     <string name="version_1_8">v1.8</string>
     <string name="june_16_2026">June 16, 2026</string>
     <string name="version_build_format">%1$s (%2$s) • %3$s</string>
@@ -170,7 +170,7 @@
     <string name="notification_card">Notification Card</string>
     <string name="live">Live</string>
     <string name="how_often_battery_update">How often battery stats update</string>
-    <string name="mkm_battery_interval_desc">Longer intervals reduce MKM\'s own battery usage (was every 1s, now default 30s).</string>
+    <string name="mkm_battery_interval_desc">Longer intervals reduce VKM\'s own battery usage (was every 1s, now default 30s).</string>
     <string name="notification_heading">Notification Heading</string>
     <string name="expanded_content">Expanded Content</string>
     <string name="past_sessions">Past Sessions</string>
@@ -232,7 +232,7 @@
     <string name="view_logs">View Logs</string>
     <string name="view_raw_data">View Raw Data</string>
     <string name="running_benchmark">Running Benchmark...</string>
-    <string name="mkm_data">MKM Data</string>
+    <string name="mkm_data">VKM Data</string>
     <string name="cpu_frequency_display">CPU Frequency Display</string>
     <string name="cpu_freq_summary_desc">Controls how CPU frequency is summarised in the overlay.</string>
     <string name="cpu_freq_all_cores">All Cores</string>
@@ -531,15 +531,15 @@
     <string name="shizuku_not_installed">Shizuku Not Installed</string>
     <string name="shizuku_not_installed_desc">Please install Shizuku to use this feature without root access.</string>
     <string name="shizuku_is_hidden">Shizuku is Hidden</string>
-    <string name="shizuku_is_hidden_desc">Shizuku appears to be hidden from the system but its service is running. You can still grant permission to MKM.</string>
+    <string name="shizuku_is_hidden_desc">Shizuku appears to be hidden from the system but its service is running. You can still grant permission to VKM.</string>
     <string name="shizuku_not_running">Shizuku Not Running</string>
     <string name="shizuku_not_running_desc">Shizuku is installed but the service is not running. Please open Shizuku and start the service.</string>
     <string name="permission_required">Permission Required</string>
-    <string name="permission_required_desc">MKM needs Shizuku permission to manage system settings.</string>
+    <string name="permission_required_desc">VKM needs Shizuku permission to manage system settings.</string>
     <string name="permission_granted">Permission Granted</string>
     <string name="setting_up_ellipsis">Setting up...</string>
     <string name="permission_denied">Permission Denied</string>
-    <string name="permission_denied_desc">MKM cannot function without Shizuku permission. You can still use root access if available.</string>
+    <string name="permission_denied_desc">VKM cannot function without Shizuku permission. You can still use root access if available.</string>
     <string name="access_method_title">Access Method</string>
     <string name="current_method_label">Current Method:</string>
     <string name="access_method_none">None</string>
@@ -662,7 +662,7 @@
     <string name="game_boost_toggle">Game Boost</string>
     <string name="game_boost_desc">A single global performance session that safely coordinates CPU, GPU and storage governor and maximum-clock controls. It does not launch or detect games.</string>
     <string name="game_boost_disclosure_title">Before enabling Game Boost</string>
-    <string name="game_boost_disclosure">Game Boost can increase heat and battery use. Android and kernel thermal protection remain enabled. MKM may release maximum-clock locks during severe thermal stress. No FPS increase is promised.</string>
+    <string name="game_boost_disclosure">Game Boost can increase heat and battery use. Android and kernel thermal protection remain enabled. VKM may release maximum-clock locks during severe thermal stress. No FPS increase is promised.</string>
     <string name="continue_text">Continue</string>
     <string name="game_boost_status">Status</string>
     <string name="game_boost_cpu_governor">CPU governor</string>

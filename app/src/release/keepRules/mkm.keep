@@ -1,10 +1,10 @@
-# MKM release keep rules (AGP 9.3+ `optimization { enable = true }`).
+# VKM release keep rules (AGP 9.3+ `optimization { enable = true }`).
 # Default Android platform rules are included automatically by AGP.
 # These rules only cover entry points, JNI and reflection — everything else
 # is left for R8 to shrink / optimize / obfuscate.
 
 # ── JNI bridge (package name must match native exports) ──────────────
--keep class com.mkm.fps.FpsBinder {
+-keep class com.ditz.vkm.fps.FpsBinder {
     *;
 }
 -keepclasseswithmembernames class * {
@@ -33,28 +33,28 @@
 -dontwarn com.topjohnwu.superuser.**
 
 # ── Manifest entry points (also kept by default rules, explicit) ─────
--keep class com.ivarna.mkm.MkmApplication {
+-keep class com.ditz.vkm.VkmApplication {
     *;
 }
--keep class com.ivarna.mkm.MainActivity {
+-keep class com.ditz.vkm.MainActivity {
     *;
 }
--keep class com.ivarna.mkm.service.BatteryMonitorService {
+-keep class com.ditz.vkm.service.BatteryMonitorService {
     *;
 }
--keep class com.ivarna.mkm.service.OverlayService {
+-keep class com.ditz.vkm.service.OverlayService {
     *;
 }
--keep class com.ivarna.mkm.service.BootApplyService {
+-keep class com.ditz.vkm.service.BootApplyService {
     *;
 }
--keep class com.ivarna.mkm.service.GameBoostService {
+-keep class com.ditz.vkm.service.GameBoostService {
     *;
 }
--keep class com.ivarna.mkm.receiver.BootReceiver {
+-keep class com.ditz.vkm.receiver.BootReceiver {
     *;
 }
--keep class com.ivarna.mkm.receiver.BatteryStatsResetReceiver {
+-keep class com.ditz.vkm.receiver.BatteryStatsResetReceiver {
     *;
 }
 
@@ -65,25 +65,25 @@
 }
 
 # ── Enums resolved via valueOf() in Settings (theme / locale) ────────
--keepclassmembers enum com.ivarna.mkm.ui.viewmodel.* {
+-keepclassmembers enum com.ditz.vkm.ui.viewmodel.* {
     public static **[] values();
     public static ** valueOf(java.lang.String);
 }
 
 # ── Game Boost session (GameBoostComponent.valueOf in snapshot decode) ──
--keepclassmembers enum com.ivarna.mkm.data.model.GameBoostComponent {
+-keepclassmembers enum com.ditz.vkm.data.model.GameBoostComponent {
     public static **[] values();
     public static ** valueOf(java.lang.String);
 }
--keep class com.ivarna.mkm.data.model.GameBoostSnapshot { *; }
--keep class com.ivarna.mkm.data.model.CpuBoostSnapshot { *; }
--keep class com.ivarna.mkm.data.model.GpuBoostSnapshot { *; }
--keep class com.ivarna.mkm.data.model.StorageBoostSnapshot { *; }
+-keep class com.ditz.vkm.data.model.GameBoostSnapshot { *; }
+-keep class com.ditz.vkm.data.model.CpuBoostSnapshot { *; }
+-keep class com.ditz.vkm.data.model.GpuBoostSnapshot { *; }
+-keep class com.ditz.vkm.data.model.StorageBoostSnapshot { *; }
 
 # ── Build info shown in Settings (constants, keep for safety) ────────
--keep class com.ivarna.mkm.BuildConfig {
+-keep class com.ditz.vkm.BuildConfig {
     *;
 }
--keep class com.ivarna.mkm.utils.AppBuildInfo {
+-keep class com.ditz.vkm.utils.AppBuildInfo {
     *;
 }

@@ -13,16 +13,18 @@ plugins {
 }
 
 android {
-    namespace = "com.ivarna.mkm"
+    namespace = "com.ditz.vkm"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.ivarna.mkm"
+        applicationId = "com.ditz.vkm"
         minSdk = 24
         targetSdk = 37
         versionCode = 12
         versionName = "1.11"
         ndkVersion = "29.0.14206865"
+        // Single store flavour: VKM is side loaded, not published to Play.
+        buildConfigField("boolean", "SHOW_SHIZUKU_DOWNLOAD", "true")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -50,19 +52,6 @@ android {
         }
     }
 
-    // fdroid: F-Droid / GitHub APK. play: Google Play (no external APK download links).
-    flavorDimensions += "store"
-    productFlavors {
-        create("fdroid") {
-            dimension = "store"
-            buildConfigField("boolean", "SHOW_SHIZUKU_DOWNLOAD", "true")
-        }
-        create("play") {
-            dimension = "store"
-            buildConfigField("boolean", "SHOW_SHIZUKU_DOWNLOAD", "false")
-        }
-    }
-
     externalNativeBuild {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")
@@ -78,10 +67,13 @@ android {
 
     signingConfigs {
         create("release") {
-            storeFile = file("${System.getProperty("user.home")}/repos/keys/mkm-release.jks")
-            storePassword = "password"
-            keyAlias = "mkm"
-            keyPassword = "password"
+            // Committed on purpose: the private repo builds must produce an APK that
+            // upgrades the installed one. Without a stable key Android rejects it
+            // with INSTALL_FAILED_UPDATE_INCOMPATIBLE.
+            storeFile = rootProject.file("ci/debug.keystore")
+            storePassword = "android"
+            keyAlias = "vkmdebug"
+            keyPassword = "android"
         }
     }
 

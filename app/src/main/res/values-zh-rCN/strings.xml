@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">MKM</string>
+    <string name="app_name">VKM</string>
     <string name="kernel_format">内核：%s</string>
     <string name="access_denied">访问被拒绝。请启用 Shizuku 或授予 Root 权限以使用所有功能。</string>
     <string name="quick_access">快捷访问</string>
@@ -64,9 +64,9 @@
     <string name="invalid_number">无效数字</string>
     <string name="reset_now">立即重置</string>
     <string name="star_on_github">在 GitHub 上加星标</string>
-    <string name="mkm_project_desc">MKM - 如果你喜欢这个项目，请给它一个 Star！</string>
-    <string name="join_mkm_community">加入 MKM 社区</string>
-    <string name="discord_desc">在 Discord 上与其他 MKM 用户和开发者交流</string>
+    <string name="mkm_project_desc">VKM - 如果你喜欢这个项目，请给它一个 Star！</string>
+    <string name="join_mkm_community">加入 VKM 社区</string>
+    <string name="discord_desc">在 Discord 上与其他 VKM 用户和开发者交流</string>
     <string name="minimal_kernel_manager">极简内核管理器</string>
     <string name="version_1_8">v1.8</string>
     <string name="june_16_2026">2026 年 6 月 16 日</string>
@@ -170,7 +170,7 @@
     <string name="notification_card">通知卡片</string>
     <string name="live">实时</string>
     <string name="how_often_battery_update">电池统计更新频率</string>
-    <string name="mkm_battery_interval_desc">增加间隔可减少 MKM 自身的电池消耗（原为 1 秒，现默认 30 秒）。</string>
+    <string name="mkm_battery_interval_desc">增加间隔可减少 VKM 自身的电池消耗（原为 1 秒，现默认 30 秒）。</string>
     <string name="notification_heading">通知标题</string>
     <string name="expanded_content">展开内容</string>
     <string name="past_sessions">历史会话</string>
@@ -232,7 +232,7 @@
     <string name="view_logs">查看日志</string>
     <string name="view_raw_data">查看原始数据</string>
     <string name="running_benchmark">运行基准测试中...</string>
-    <string name="mkm_data">MKM 数据</string>
+    <string name="mkm_data">VKM 数据</string>
     <string name="cpu_frequency_display">CPU 频率显示</string>
     <string name="cpu_freq_all_cores">所有核心</string>
     <string name="cpu_freq_max">最高频率</string>
@@ -531,15 +531,15 @@
     <string name="shizuku_not_installed">Shizuku 未安装</string>
     <string name="shizuku_not_installed_desc">请安装 Shizuku 以便在没有 Root 权限时使用此功能。</string>
     <string name="shizuku_is_hidden">Shizuku 已隐藏</string>
-    <string name="shizuku_is_hidden_desc">Shizuku 似乎被系统隐藏，但其服务正在运行。您仍可向 MKM 授予权限。</string>
+    <string name="shizuku_is_hidden_desc">Shizuku 似乎被系统隐藏，但其服务正在运行。您仍可向 VKM 授予权限。</string>
     <string name="shizuku_not_running">Shizuku 未运行</string>
     <string name="shizuku_not_running_desc">Shizuku 已安装但服务未运行。请打开 Shizuku 并启动服务。</string>
     <string name="permission_required">需要权限</string>
-    <string name="permission_required_desc">MKM 需要 Shizuku 权限以管理系统设置。</string>
+    <string name="permission_required_desc">VKM 需要 Shizuku 权限以管理系统设置。</string>
     <string name="permission_granted">权限已授予</string>
     <string name="setting_up_ellipsis">正在设置...</string>
     <string name="permission_denied">权限被拒绝</string>
-    <string name="permission_denied_desc">没有 Shizuku 权限 MKM 无法工作。如果可用，您仍可使用 Root 权限。</string>
+    <string name="permission_denied_desc">没有 Shizuku 权限 VKM 无法工作。如果可用，您仍可使用 Root 权限。</string>
     <string name="access_method_title">访问方式</string>
     <string name="current_method_label">当前方式：</string>
     <string name="access_method_none">无</string>
@@ -662,7 +662,7 @@
     <string name="game_boost_toggle">游戏加速</string>
     <string name="game_boost_desc">单一全局性能会话，安全协调 CPU、GPU 和存储调度器及最高频率控制。不启动或检测游戏。</string>
     <string name="game_boost_disclosure_title">启用游戏加速前</string>
-    <string name="game_boost_disclosure">游戏加速可能增加发热和耗电。Android 和内核热保护保持启用。严重过热时 MKM 可能释放最高频率锁定。不承诺提高 FPS。</string>
+    <string name="game_boost_disclosure">游戏加速可能增加发热和耗电。Android 和内核热保护保持启用。严重过热时 VKM 可能释放最高频率锁定。不承诺提高 FPS。</string>
     <string name="continue_text">继续</string>
     <string name="game_boost_status">状态</string>
     <string name="game_boost_cpu_governor">CPU 调度器</string>

@@ -17,7 +17,7 @@ A small build and store-policy release. There are no feature changes.
 * The app now has two product flavors:
   * `fdroid`: the F-Droid build and the APK attached to this GitHub release. It keeps the "Download Shizuku" button on the permission screen.
   * `play`: the Google Play build. It no longer links to an external APK download (Google Play policy), so the "Download Shizuku" button is hidden.
-* Both flavors use the same application ID (`com.ivarna.mkm`) and the same signing key.
+* Both flavors use the same application ID (`com.ditz.vkm`) and the same signing key.
 * F-Droid recipes must now build the `fdroid` flavor (`gradle: [fdroid]`).
 
 ## Past Releases

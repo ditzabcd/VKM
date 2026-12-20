@@ -1,0 +1,12 @@
+VKM — Void Kernel Manager
+
+This application is a rebranded derivative of Minimal Kernel Manager (MKM) by
+Abhay Raj, https://github.com/abhay-byte/mkm, licensed under the GNU General
+Public License v3.0 (see LICENSE).
+
+Modifications in this repository: package/app rename to com.ditz.vkm, removal
+of the Play store flavor, removal of the boot-completed receivers, committed
+release signing key, and a trimmed repository layout.
+
+Because this is a GPL-3.0 work, any distribution of the built APK must be
+accompanied by these sources under the same licence.

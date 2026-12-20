@@ -73,7 +73,7 @@
 // still try AIBinder_dump/popen/`su -c` directly, for cases where this .so
 // is loaded inside an already-privileged process.
 //
-// JNI Package: com.mkm.fps  (unchanged — drop-in replacement for v1)
+// JNI Package: com.ditz.vkm.fps  (unchanged — drop-in replacement for v1)
 // ============================================================================
 
 #include <jni.h>
@@ -571,7 +571,7 @@ static double getBestFpsForPackage(const std::string& packageName, FpsSource* ou
 // ---------------------------------------------------------------------------
 
 #define JNI_FUNC(ret, name) \
-    JNIEXPORT ret JNICALL Java_com_mkm_fps_FpsBinder_##name
+    JNIEXPORT ret JNICALL Java_com_ditz_vkm_fps_FpsBinder_##name
 
 extern "C" {
 

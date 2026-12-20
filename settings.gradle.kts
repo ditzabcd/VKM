@@ -16,5 +16,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "swap-creator"
+rootProject.name = "VKM"
 include(":app")

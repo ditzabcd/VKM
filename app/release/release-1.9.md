@@ -25,7 +25,7 @@
 ### FPS Accuracy
 
 * Removed the `(raw - 30) * 0.85` gfxinfo calibration in `FpsBinder`; raw `dumpsys gfxinfo framestats` values are reported directly.
-* Removed the `/ 2.1f` overlay fallback divisor and the `com.ivarna.mkm` foreground exclusion in `FpsMonitor`.
+* Removed the `/ 2.1f` overlay fallback divisor and the `com.ditz.vkm` foreground exclusion in `FpsMonitor`.
 * Clamped all reported FPS (overlay HUD, `GpuFpsCollector` Snapdragon/MediaTek/fallback paths, session recording feed) to the active display refresh rate from `DisplayManager` (verified 120 Hz on `mt6897`).
 * Fixed FPS metric display: single value without duplicated suffix, `widthIn(min = 42.dp)` to prevent clipping.
 
