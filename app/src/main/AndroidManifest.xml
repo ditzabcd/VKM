@@ -10,11 +10,6 @@
     <queries>
         <!-- Shizuku detection (package visibility on API 30+) -->
         <package android:name="moe.shizuku.privileged.api" />
-        <!-- Game Boost per-app auto boost: launcher app picker -->
-        <intent>
-            <action android:name="android.intent.action.MAIN" />
-            <category android:name="android.intent.category.LAUNCHER" />
-        </intent>
     </queries>
 
     <application

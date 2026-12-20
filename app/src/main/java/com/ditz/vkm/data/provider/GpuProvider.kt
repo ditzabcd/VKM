@@ -134,11 +134,11 @@ object GpuProvider {
         val discovery = discoverFrequencies(path, knownPoints)
         val capability = discovery.capability
         val uiFrequencies = FrequencyCapabilityParser.valuesForUi(capability).map(Long::toString)
-        val rangeFilesExist = cachedExists("$path/min_freq") && cachedExists("$path/max_freq")
-        val governorAccess = cachedAccess("$path/governor")
-        val minAccess = cachedAccess("$path/min_freq")
-        val maxAccess = cachedAccess("$path/max_freq")
-        val targetAccess = cachedAccess("$path/target_freq")
+        val rangeFilesExist = minNode(path) != null && maxNode(path) != null
+        val governorAccess = accessOf(governorNode(path))
+        val minAccess = accessOf(minNode(path))
+        val maxAccess = accessOf(maxNode(path))
+        val targetAccess = accessOf(targetNode(path))
         val rangeWritable = minAccess == SysfsTuningExecutor.SysfsAccess.READ_WRITE &&
             maxAccess == SysfsTuningExecutor.SysfsAccess.READ_WRITE
         val reason = when {
@@ -182,7 +182,7 @@ object GpuProvider {
                 ?: SysfsTuningExecutor.accessReason(minAccess)
                 ?: reason,
             targetReason = SysfsTuningExecutor.accessReason(targetAccess)
-                ?: if (!cachedExists("$path/target_freq")) "Target frequency is not exposed by this driver" else null,
+                ?: if (targetNode(path) == null) "Target frequency is not exposed by this driver" else null,
             capabilityReason = reason,
             tuningCapabilities = GpuTuningCapabilities(
                 path = path,
@@ -206,15 +206,17 @@ object GpuProvider {
         if (!SysfsTuningExecutor.isSafeValue(governor)) return ApplyResult.Failed("Invalid GPU governor")
         val path = getPath().first.takeIf { it.isNotEmpty() }
             ?: return ApplyResult.Failed("GPU devfreq device is unavailable")
-        val supported = SysfsTuningExecutor.read("$path/available_governors")
-            .split(Regex("\\s+")).filter { it.isNotBlank() }
+        val governorNode = governorNode(path)
+            ?: return ApplyResult.Failed("GPU governor control is unavailable on this kernel")
+        val supported = availableGovernorsNode(path)?.let { SysfsTuningExecutor.read(it) }
+            .orEmpty().split(Regex("\\s+")).filter { it.isNotBlank() }
         if (supported.isEmpty() || governor !in supported) {
             return ApplyResult.Failed("Governor '$governor' is not advertised by the GPU driver")
         }
-        val before = SysfsTuningExecutor.read("$path/governor")
-        val result = SysfsTuningExecutor.write("$path/governor", governor)
+        val before = SysfsTuningExecutor.read(governorNode)
+        val result = SysfsTuningExecutor.write(governorNode, governor)
         if (!result.isSuccess) return failed("governor", result)
-        val after = SysfsTuningExecutor.read("$path/governor")
+        val after = SysfsTuningExecutor.read(governorNode)
         val outcome = ScalarReadbackVerifier.verify(
             requested = governor,
             actual = after,
@@ -228,11 +230,13 @@ object GpuProvider {
         if (desiredMin == null && desiredMax == null) return ApplyResult.Failed("No GPU frequency requested")
         val path = getPath().first.takeIf { it.isNotEmpty() }
             ?: return ApplyResult.Failed("GPU devfreq device is unavailable")
-        if (!SysfsTuningExecutor.exists("$path/min_freq") || !SysfsTuningExecutor.exists("$path/max_freq")) {
+        val minNode = minNode(path)
+        val maxNode = maxNode(path)
+        if (minNode == null || maxNode == null) {
             return ApplyResult.Failed("GPU min/max frequency controls are unavailable on this kernel")
         }
-        val currentMin = SysfsTuningExecutor.readLong("$path/min_freq")
-        val currentMax = SysfsTuningExecutor.readLong("$path/max_freq")
+        val currentMin = SysfsTuningExecutor.readLong(minNode)
+        val currentMax = SysfsTuningExecutor.readLong(maxNode)
         if (currentMin == null || currentMax == null) return ApplyResult.Failed("GPU frequency bounds are unavailable")
         if (currentMin > currentMax) return ApplyResult.Failed("GPU driver reports an invalid frequency range")
         val capability = getGpuCapability(path, currentMin, currentMax)
@@ -251,9 +255,10 @@ object GpuProvider {
             original = RangeReadback(currentMin, currentMax),
             plan = plan,
             write = { step ->
-                val file = if (step.isMin) "min_freq" else "max_freq"
-                lastWriteResult = SysfsTuningExecutor.write("$path/$file", step.value.toString())
-                if (lastWriteResult!!.isSuccess) writeLog += "$file=OK(${lastWriteResult!!.backend})"
+                val node = if (step.isMin) minNode else maxNode
+                val label = node.substringAfterLast("/")
+                lastWriteResult = SysfsTuningExecutor.write(node, step.value.toString())
+                if (lastWriteResult!!.isSuccess) writeLog += "$label=OK(${lastWriteResult!!.backend})"
                 lastWriteResult!!.isSuccess
             },
             readImmediate = { readRange(path) },
@@ -304,15 +309,16 @@ object GpuProvider {
     fun applyTarget(freq: Long): ApplyResult {
         val path = getPath().first.takeIf { it.isNotEmpty() }
             ?: return ApplyResult.Failed("GPU devfreq device is unavailable")
-        if (!SysfsTuningExecutor.exists("$path/target_freq")) return ApplyResult.Failed("GPU target frequency is unavailable on this kernel")
-        val min = SysfsTuningExecutor.readLong("$path/min_freq") ?: freq
-        val max = SysfsTuningExecutor.readLong("$path/max_freq") ?: freq
+        val targetNode = targetNode(path)
+            ?: return ApplyResult.Failed("GPU target frequency is unavailable on this kernel")
+        val min = minNode(path)?.let { SysfsTuningExecutor.readLong(it) } ?: freq
+        val max = maxNode(path)?.let { SysfsTuningExecutor.readLong(it) } ?: freq
         if (!supportedFrequency(freq, getGpuCapability(path, min, max))) {
             return ApplyResult.Failed("Requested GPU target is not advertised by the GPU driver")
         }
-        val result = SysfsTuningExecutor.write("$path/target_freq", freq.toString())
+        val result = SysfsTuningExecutor.write(targetNode, freq.toString())
         if (!result.isSuccess) return failed("target_freq", result)
-        val actual = SysfsTuningExecutor.read("$path/target_freq").toLongOrNull() ?: 0L
+        val actual = SysfsTuningExecutor.read(targetNode).toLongOrNull() ?: 0L
         if (actual <= 0L) return ApplyResult.Failed("GPU target frequency read-back unavailable")
         val outcome = ScalarReadbackVerifier.verify(
             requested = freq.toString(),
@@ -400,14 +406,37 @@ object GpuProvider {
     }
 
     private fun readRange(path: String): RangeReadback = RangeReadback(
-        min = SysfsTuningExecutor.readLong("$path/min_freq") ?: 0L,
-        max = SysfsTuningExecutor.readLong("$path/max_freq") ?: 0L
+        min = minNode(path)?.let { SysfsTuningExecutor.readLong(it) } ?: 0L,
+        max = maxNode(path)?.let { SysfsTuningExecutor.readLong(it) } ?: 0L
     )
+
+    // MediaTek /sys/kernel/gpu uses gpu_* names; devfreq uses bare names.
+    private fun firstNode(path: String, vararg names: String): String? =
+        names.firstOrNull { cachedExists("$path/$it") }?.let { "$path/$it" }
+
+    private fun governorNode(path: String): String? =
+        firstNode(path, "governor", "gpu_governor", "dvfs_governor")
+
+    private fun availableGovernorsNode(path: String): String? =
+        firstNode(path, "available_governors", "gpu_available_governor")
+
+    private fun minNode(path: String): String? =
+        firstNode(path, "min_freq", "scaling_min_freq", "gpu_min_clock")
+
+    private fun maxNode(path: String): String? =
+        firstNode(path, "max_freq", "scaling_max_freq", "gpu_max_clock")
+
+    private fun targetNode(path: String): String? =
+        firstNode(path, "target_freq", "gpu_target_clock")
+
+    private fun accessOf(node: String?): SysfsTuningExecutor.SysfsAccess =
+        if (node == null) SysfsTuningExecutor.SysfsAccess.UNAVAILABLE else cachedAccess(node)
 
     private fun hasTuningNode(path: String): Boolean {
         if (!SysfsTuningExecutor.isSafeSysfsPath(path)) return false
         return SysfsTuningExecutor.exists(path) && listOf(
-            "governor", "cur_freq", "cur_frequency", "available_frequencies", "min_freq", "max_freq", "gpu_clock"
+            "governor", "gpu_governor", "cur_freq", "cur_frequency", "available_frequencies",
+            "min_freq", "max_freq", "gpu_clock", "gpu_freq_table"
         ).any { SysfsTuningExecutor.exists("$path/$it") }
     }
 

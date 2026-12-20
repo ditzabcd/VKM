@@ -85,6 +85,7 @@ object ShellManager {
      * keeps the answer; a failed probe is retried after [ROOT_RETRY_MS] to cover
      * the first grant being slow.
      */
+    @Synchronized
     fun hasRoot(): Boolean {
         val cached = rootProbe
         if (cached != null && (cached || System.currentTimeMillis() - rootProbeAt < ROOT_RETRY_MS)) {
@@ -95,9 +96,13 @@ object ShellManager {
                 .redirectErrorStream(true)
                 .start()
             runCatching { process.outputStream.close() }
-            val text = process.inputStream.bufferedReader().readText().trim()
-            waitForProcess(process, ROOT_PROBE_TIMEOUT_MS)
-            text == "0"
+            val finished = waitForProcess(process, ROOT_PROBE_TIMEOUT_MS)
+            if (!finished) {
+                process.destroy()
+                false
+            } else {
+                process.inputStream.bufferedReader().readText().trim() == "0"
+            }
         }.getOrDefault(false)
         rootProbe = ok
         rootProbeAt = System.currentTimeMillis()
