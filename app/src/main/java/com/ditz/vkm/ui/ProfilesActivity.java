@@ -3,7 +3,6 @@ package com.ditz.vkm.ui;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
-import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.ListView;
 import android.widget.Toast;
@@ -37,9 +36,9 @@ import java.util.Map;
 public final class ProfilesActivity extends AppCompatActivity {
 
     private ProfileRepository repository;
-    private DeviceRepository device;
+    private volatile DeviceRepository device;
     private ListView listView;
-    private ArrayAdapter<String> adapter;
+    private ProfileAdapter adapter;
     private final List<Profile> profiles = new ArrayList<>();
     private Profile pendingExport;
 
@@ -69,10 +68,8 @@ public final class ProfilesActivity extends AppCompatActivity {
         MaterialToolbar toolbar = findViewById(R.id.toolbar);
         toolbar.setNavigationOnClickListener(v -> finish());
         repository = ProfileRepository.get(this);
-        device = DeviceRepository.get(this);
         listView = findViewById(R.id.list);
-        adapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1,
-                android.R.id.text1, new ArrayList<>());
+        adapter = new ProfileAdapter();
         listView.setAdapter(adapter);
         listView.setOnItemClickListener((parent, view, position, id) -> {
             if (position < profiles.size()) {
@@ -87,7 +84,9 @@ public final class ProfilesActivity extends AppCompatActivity {
             importLauncher.launch(intent);
         });
         Tasks.io(() -> {
-            repository.ensureDefaults(device);
+            DeviceRepository loaded = DeviceRepository.get(this);
+            device = loaded;
+            repository.ensureDefaults(loaded);
             Tasks.main(this::refresh);
         });
     }
@@ -95,16 +94,43 @@ public final class ProfilesActivity extends AppCompatActivity {
     private void refresh() {
         profiles.clear();
         profiles.addAll(repository.list());
-        List<String> labels = new ArrayList<>();
-        for (Profile profile : profiles) {
-            labels.add(profile.name + "\n" + profile.summary());
-        }
-        adapter.clear();
-        adapter.addAll(labels);
         adapter.notifyDataSetChanged();
     }
 
+    /** Two line list: profile name over its value count and source. */
+    private final class ProfileAdapter extends android.widget.BaseAdapter {
+        @Override
+        public int getCount() {
+            return profiles.size();
+        }
+
+        @Override
+        public Object getItem(int position) {
+            return profiles.get(position);
+        }
+
+        @Override
+        public long getItemId(int position) {
+            return position;
+        }
+
+        @Override
+        public android.view.View getView(int position, android.view.View convertView,
+                                         android.view.ViewGroup parent) {
+            android.view.View view = convertView != null ? convertView
+                    : getLayoutInflater().inflate(R.layout.item_profile, parent, false);
+            Profile profile = profiles.get(position);
+            ((android.widget.TextView) view.findViewById(R.id.title)).setText(profile.name);
+            ((android.widget.TextView) view.findViewById(R.id.summary)).setText(profile.summary());
+            return view;
+        }
+    }
+
     private void promptNewProfile() {
+        if (device == null) {
+            toast("Still loading device state");
+            return;
+        }
         EditText input = new EditText(this);
         input.setHint("Profile name");
         input.setSingleLine(true);
@@ -139,6 +165,10 @@ public final class ProfilesActivity extends AppCompatActivity {
     }
 
     private void showOptions(Profile profile) {
+        if (device == null) {
+            toast("Still loading device state");
+            return;
+        }
         String[] actions = {"Apply", "Update from device", "Export", "Delete"};
         new MaterialAlertDialogBuilder(this)
                 .setTitle(profile.name)

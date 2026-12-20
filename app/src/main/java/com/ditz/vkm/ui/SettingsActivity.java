@@ -64,7 +64,8 @@ public final class SettingsActivity extends AppCompatActivity {
         Ui.section(content, "Application");
         Ui.Card about = Ui.card(this, "About");
         about.row("Version", appVersion());
-        about.row("Root provider", DeviceRepository.get(this).info.rootProvider);
+        DeviceRepository ready = DeviceRepository.peek();
+        about.row("Root provider", ready == null ? "—" : ready.info.rootProvider);
         about.row("Write policy", "/sys + /proc/sys");
         about.note("VKM never runs a permanent root process, never offers a free root shell and "
                 + "never changes Android memory management.");
