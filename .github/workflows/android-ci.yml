@@ -21,13 +21,19 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - uses: android-actions/setup-android@v3
-
       - name: Install SDK packages
         run: |
-          yes | sdkmanager --licenses >/dev/null
-          sdkmanager "platform-tools" "platforms;android-37" "build-tools;37.0.0" \
-                     "ndk;29.0.14206865" "cmake;3.22.1"
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          SM=$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager | head -1)
+          echo "sdkmanager=$SM"
+          (yes | "$SM" --licenses >/dev/null) || true
+          "$SM" --install "platform-tools" "platforms;android-37" \
+                 "build-tools;37.0.0" "ndk;29.0.14206865" "cmake;3.22.1" \
+            || { echo "install failed, available:"; "$SM" --list | grep -E "ndk;|build-tools;3[5-9]|platforms;android-3[5-9]" | tail -40; exit 1; }
+          echo "$SDK/platform-tools" >> "$GITHUB_PATH"
+          ls "$SDK/ndk" "$SDK/platforms"
 
       - uses: gradle/actions/setup-gradle@v4
 
