@@ -79,8 +79,8 @@ public abstract class BaseFragment extends Fragment {
     }
 
     @Override
-    public void onStart() {
-        super.onStart();
+    public void onResume() {
+        super.onResume();
         started = true;
         if (built) {
             startTicker();
@@ -88,10 +88,10 @@ public abstract class BaseFragment extends Fragment {
     }
 
     @Override
-    public void onStop() {
+    public void onPause() {
         started = false;
         stopTicker();
-        super.onStop();
+        super.onPause();
     }
 
     private void startTicker() {

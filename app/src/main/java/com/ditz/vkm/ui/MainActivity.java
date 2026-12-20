@@ -100,9 +100,11 @@ public final class MainActivity extends AppCompatActivity {
         for (Fragment fragment : manager.getFragments()) {
             if (fragment != target) {
                 transaction.hide(fragment);
+                transaction.setMaxLifecycle(fragment, androidx.lifecycle.Lifecycle.State.STARTED);
             }
         }
         transaction.show(target);
+        transaction.setMaxLifecycle(target, androidx.lifecycle.Lifecycle.State.RESUMED);
         transaction.commit();
         current = target;
         toolbar.setTitle(titleFor(itemId));
