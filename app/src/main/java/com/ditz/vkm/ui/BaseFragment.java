@@ -114,8 +114,13 @@ public abstract class BaseFragment extends Fragment {
         if (!isAdded()) {
             return;
         }
-        repo.refresh();
-        render();
+        try {
+            repo.refresh();
+            render();
+        } catch (RuntimeException e) {
+            // A malformed node must never force close a monitoring screen; the
+            // last values stay visible until the next successful tick.
+        }
     }
 
     protected abstract void build(LinearLayout content);
