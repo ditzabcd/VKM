@@ -19,8 +19,12 @@ import java.util.regex.Pattern;
 public final class GpuManager {
 
     private static final String[] DEVFREQ_HINTS = {"mali", "gpu", "g3d", "pvr"};
+    private static final String GED_UTILIZATION = "/sys/kernel/ged/hal/gpu_utilization";
     private static final Pattern CURRENT_KHZ =
             Pattern.compile("current_freq[^0-9]{0,20}(\\d{3,9})");
+    private static final Pattern MTK_CURRENT =
+            Pattern.compile("\\[GPU-OPP\\][^\\n]*?Freq:\\s*(\\d{3,9})");
+    private static final Pattern MTK_FREQ_LINE = Pattern.compile("freq:\\s*(\\d{3,9})");
     private static final Pattern UTIL = Pattern.compile("(util|loading)[^0-9]{0,20}(\\d{1,3})");
 
     private GpuManager() {
@@ -59,14 +63,12 @@ public final class GpuManager {
                 text = access.read(info.source);
             }
             if (text != null) {
-                Matcher current = CURRENT_KHZ.matcher(text);
-                if (current.find()) {
-                    info.currentHz = parseLong(current.group(1), 0) * 1000L;
+                GpuInfo fresh = parseMtkStatus(text, null,
+                        access.read(GED_UTILIZATION));
+                if (fresh.currentHz > 0) {
+                    info.currentHz = fresh.currentHz;
                 }
-                Matcher util = UTIL.matcher(text);
-                if (util.find()) {
-                    info.loadPercent = clampPercent(parseLong(util.group(2), -1));
-                }
+                info.loadPercent = fresh.loadPercent;
             }
             return;
         }
@@ -143,6 +145,7 @@ public final class GpuManager {
 
     private static GpuInfo fromMtk(NodeAccess access) {
         String[] statusPaths = {"/proc/gpufreqv2/gpufreq_status", "/proc/gpufreq/gpufreq_status"};
+        List<Long> table = mtkFreqTable(access);
         for (String path : statusPaths) {
             String text = ProcFiles.readAll(path);
             if (text == null) {
@@ -151,43 +154,86 @@ public final class GpuManager {
             if (text == null || text.trim().isEmpty()) {
                 continue;
             }
-            GpuInfo info = new GpuInfo();
-            info.supported = true;
-            info.name = "MediaTek GPU";
+            GpuInfo info = parseMtkStatus(text, table,
+                    access.read(GED_UTILIZATION));
             info.source = path;
-            Matcher current = CURRENT_KHZ.matcher(text);
-            if (current.find()) {
-                info.currentHz = parseLong(current.group(1), 0) * 1000L;
-            }
-            Matcher util = UTIL.matcher(text);
-            if (util.find()) {
-                info.loadPercent = clampPercent(parseLong(util.group(2), -1));
-            }
-            if (info.loadPercent < 0) {
-                info.loadPercent = clampPercent(parseLong(
-                        access.read("/sys/kernel/ged/hal/gpu_utilization"), -1));
-            }
-            info.freqsHz.addAll(mtkFreqTable(access));
-            if (!info.freqsHz.isEmpty()) {
-                info.minHz = info.freqsHz.get(0);
-                info.maxHz = info.freqsHz.get(info.freqsHz.size() - 1);
-            }
             return info;
         }
         return null;
     }
 
+    /** Parses the MediaTek gpufreqv2 status dump plus its OPP table. */
+    public static GpuInfo parseMtkStatus(String status, List<Long> tableKhz,
+                                         String utilization) {
+        GpuInfo info = new GpuInfo();
+        info.supported = true;
+        info.name = "MediaTek GPU";
+        if (status != null) {
+            Matcher current = MTK_CURRENT.matcher(status);
+            if (current.find()) {
+                info.currentHz = parseLong(current.group(1), 0) * 1000L;
+            }
+            Matcher general = CURRENT_KHZ.matcher(status);
+            if (info.currentHz == 0 && general.find()) {
+                info.currentHz = parseLong(general.group(1), 0) * 1000L;
+            }
+        }
+        if (tableKhz != null) {
+            for (Long khz : tableKhz) {
+                if (khz != null && khz > 0) {
+                    info.freqsHz.add(khz * 1000L);
+                }
+            }
+        }
+        if (!info.freqsHz.isEmpty()) {
+            info.minHz = info.freqsHz.get(0);
+            info.maxHz = info.freqsHz.get(info.freqsHz.size() - 1);
+        }
+        info.loadPercent = parseUtilization(utilization);
+        if (info.loadPercent < 0 && status != null) {
+            Matcher util = UTIL.matcher(status);
+            if (util.find()) {
+                info.loadPercent = clampPercent(parseLong(util.group(2), -1));
+            }
+        }
+        return info;
+    }
+
+    /** GED prints "loading block idle"; the first field is the GPU busy percent. */
+    private static double parseUtilization(String raw) {
+        if (raw == null) {
+            return -1;
+        }
+        String[] tokens = raw.trim().split("\\s+");
+        if (tokens.length == 0) {
+            return -1;
+        }
+        long value = parseLong(tokens[0], -1);
+        return value >= 0 && value <= 100 ? value : -1;
+    }
+
     private static List<Long> mtkFreqTable(NodeAccess access) {
         List<Long> freqs = new ArrayList<>();
         String[] candidates = {
+                "/proc/gpufreqv2/gpu_working_opp_table",
                 "/proc/gpufreqv2/opp_table",
                 "/proc/gpufreq/gpufreq_opp_dump",
                 "/sys/kernel/gpu/gpu_freq_table"
         };
         for (String path : candidates) {
-            List<Long> parsed = parseList(access.read(path));
-            if (!parsed.isEmpty()) {
-                freqs.addAll(parsed);
+            String raw = access.read(path);
+            if (raw == null) {
+                continue;
+            }
+            Matcher matcher = MTK_FREQ_LINE.matcher(raw);
+            while (matcher.find()) {
+                long value = parseLong(matcher.group(1), 0);
+                if (value > 0) {
+                    freqs.add(value);
+                }
+            }
+            if (!freqs.isEmpty()) {
+                java.util.Collections.sort(freqs);
                 return freqs;
             }
         }
