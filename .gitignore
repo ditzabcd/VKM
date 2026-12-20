@@ -6,3 +6,7 @@ local.properties
 *.zip
 .DS_Store
 out/
+
+# local outputs
+*.apk
+*.keystore

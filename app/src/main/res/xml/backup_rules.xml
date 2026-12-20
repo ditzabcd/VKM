@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Boot tuning and live Game Boost sessions are device-specific: never restore them onto another boot/device. -->
 <full-backup-content>
-    <exclude domain="sharedpref" path="mkm_boot_settings.xml" />
-    <exclude domain="sharedpref" path="game_boost_session.xml" />
-    <exclude domain="sharedpref" path="mkm_memory_boot.xml" />
+    <exclude domain="file" path="originals.json" />
+    <exclude domain="file" path="profiles.json" />
+    <exclude domain="file" path="backups" />
 </full-backup-content>

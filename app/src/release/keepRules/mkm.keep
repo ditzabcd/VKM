@@ -1,89 +1,10 @@
-# VKM release keep rules (AGP 9.3+ `optimization { enable = true }`).
-# Default Android platform rules are included automatically by AGP.
-# These rules only cover entry points, JNI and reflection — everything else
-# is left for R8 to shrink / optimize / obfuscate.
+# VKM release keep rules (AGP 9.3+ optimization DSL).
+# Default Android keep rules are included automatically; these protect entry
+# points and reflective Fragment construction.
 
-# ── JNI bridge (package name must match native exports) ──────────────
--keep class com.ditz.vkm.fps.FpsBinder {
-    *;
-}
--keepclasseswithmembernames class * {
-    native <methods>;
-}
-
-# ── Shizuku (ShellManager uses getDeclaredMethod("newProcess", ...)) ──
--keep class rikka.shizuku.Shizuku {
-    *;
-}
--keep class rikka.shizuku.ShizukuProvider {
-    *;
-}
--keep class rikka.shizuku.** {
-    *;
-}
--dontwarn rikka.shizuku.**
-
-# ── libsu (root backend, reflection + native helpers) ────────────────
--keep class com.topjohnwu.superuser.** {
-    *;
-}
--keep interface com.topjohnwu.superuser.** {
-    *;
-}
--dontwarn com.topjohnwu.superuser.**
-
-# ── Manifest entry points (also kept by default rules, explicit) ─────
--keep class com.ditz.vkm.VkmApplication {
-    *;
-}
--keep class com.ditz.vkm.MainActivity {
-    *;
-}
--keep class com.ditz.vkm.service.BatteryMonitorService {
-    *;
-}
--keep class com.ditz.vkm.service.OverlayService {
-    *;
-}
--keep class com.ditz.vkm.service.BootApplyService {
-    *;
-}
--keep class com.ditz.vkm.service.GameBoostService {
-    *;
-}
--keep class com.ditz.vkm.receiver.BootReceiver {
-    *;
-}
--keep class com.ditz.vkm.receiver.BatteryStatsResetReceiver {
-    *;
-}
-
-# ── ViewModels (instantiated via viewModel() / factories) ────────────
--keep class * extends androidx.lifecycle.ViewModel {
-    <init>(...);
-    *;
-}
-
-# ── Enums resolved via valueOf() in Settings (theme / locale) ────────
--keepclassmembers enum com.ditz.vkm.ui.viewmodel.* {
-    public static **[] values();
-    public static ** valueOf(java.lang.String);
-}
-
-# ── Game Boost session (GameBoostComponent.valueOf in snapshot decode) ──
--keepclassmembers enum com.ditz.vkm.data.model.GameBoostComponent {
-    public static **[] values();
-    public static ** valueOf(java.lang.String);
-}
--keep class com.ditz.vkm.data.model.GameBoostSnapshot { *; }
--keep class com.ditz.vkm.data.model.CpuBoostSnapshot { *; }
--keep class com.ditz.vkm.data.model.GpuBoostSnapshot { *; }
--keep class com.ditz.vkm.data.model.StorageBoostSnapshot { *; }
-
-# ── Build info shown in Settings (constants, keep for safety) ────────
--keep class com.ditz.vkm.BuildConfig {
-    *;
-}
--keep class com.ditz.vkm.utils.AppBuildInfo {
-    *;
+-keep class com.ditz.vkm.VkmApp { <init>(); }
+-keep class com.ditz.vkm.MainActivity { *; }
+-keep class * extends androidx.fragment.app.Fragment { <init>(); }
+-keepclassmembers class * extends androidx.fragment.app.Fragment {
+    public <init>();
 }

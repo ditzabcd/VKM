@@ -1,12 +1,58 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <style name="Theme.VoidKernelManager" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/purple_500</item>
-        <item name="colorPrimaryVariant">@color/purple_700</item>
-        <item name="colorOnPrimary">@color/white</item>
-        <item name="colorSecondary">@color/teal_200</item>
-        <item name="colorSecondaryVariant">@color/teal_700</item>
-        <item name="colorOnSecondary">@color/black</item>
-        <item name="android:statusBarColor" tools:targetApi="l">@color/purple_700</item>
+
+    <style name="Theme.Vkm" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/void_accent</item>
+        <item name="colorOnPrimary">@color/void_black</item>
+        <item name="colorPrimaryContainer">@color/void_surface2</item>
+        <item name="colorOnPrimaryContainer">@color/void_text</item>
+        <item name="colorSurface">@color/void_surface</item>
+        <item name="colorOnSurface">@color/void_text</item>
+        <item name="colorSurfaceVariant">@color/void_surface2</item>
+        <item name="colorOnSurfaceVariant">@color/void_text2</item>
+        <item name="colorOutline">@color/void_outline</item>
+        <item name="android:colorBackground">@color/void_black</item>
+        <item name="colorOnBackground">@color/void_text</item>
+        <item name="android:statusBarColor">@color/void_black</item>
+        <item name="android:navigationBarColor">@color/void_black</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="vkm_bg">@color/void_black</item>
+        <item name="vkm_surface">@color/void_surface</item>
+        <item name="vkm_surface2">@color/void_surface2</item>
+        <item name="vkm_outline">@color/void_outline</item>
+        <item name="vkm_text">@color/void_text</item>
+        <item name="vkm_text2">@color/void_text2</item>
+        <item name="vkm_accent">@color/void_accent</item>
+        <item name="vkm_ok">@color/void_ok</item>
+        <item name="vkm_warn">@color/void_warn</item>
+        <item name="vkm_err">@color/void_err</item>
     </style>
+
+    <style name="Theme.Vkm.Light" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/light_accent</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorPrimaryContainer">@color/light_surface2</item>
+        <item name="colorOnPrimaryContainer">@color/light_text</item>
+        <item name="colorSurface">@color/light_surface</item>
+        <item name="colorOnSurface">@color/light_text</item>
+        <item name="colorSurfaceVariant">@color/light_surface2</item>
+        <item name="colorOnSurfaceVariant">@color/light_text2</item>
+        <item name="colorOutline">@color/light_outline</item>
+        <item name="android:colorBackground">@color/light_bg</item>
+        <item name="colorOnBackground">@color/light_text</item>
+        <item name="android:statusBarColor">@color/light_bg</item>
+        <item name="android:navigationBarColor">@color/light_surface</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="vkm_bg">@color/light_bg</item>
+        <item name="vkm_surface">@color/light_surface</item>
+        <item name="vkm_surface2">@color/light_surface2</item>
+        <item name="vkm_outline">@color/light_outline</item>
+        <item name="vkm_text">@color/light_text</item>
+        <item name="vkm_text2">@color/light_text2</item>
+        <item name="vkm_accent">@color/light_accent</item>
+        <item name="vkm_ok">@color/light_ok</item>
+        <item name="vkm_warn">@color/light_warn</item>
+        <item name="vkm_err">@color/light_err</item>
+    </style>
+
 </resources>

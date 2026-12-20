@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="vkm_bg" format="color" />
+    <attr name="vkm_surface" format="color" />
+    <attr name="vkm_surface2" format="color" />
+    <attr name="vkm_outline" format="color" />
+    <attr name="vkm_text" format="color" />
+    <attr name="vkm_text2" format="color" />
+    <attr name="vkm_accent" format="color" />
+    <attr name="vkm_ok" format="color" />
+    <attr name="vkm_warn" format="color" />
+    <attr name="vkm_err" format="color" />
+</resources>

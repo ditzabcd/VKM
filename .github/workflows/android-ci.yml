@@ -19,38 +19,73 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '17'
 
-      - name: Install SDK packages
+      - name: Install Android SDK 36
         run: |
           SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
           SM=$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager | head -1)
-          echo "sdkmanager=$SM"
           (yes | "$SM" --licenses >/dev/null) || true
-          "$SM" --install "platform-tools" "platforms;android-37.0" \
-                 "build-tools;37.0.0" \
-            || { echo "install failed, available:"; "$SM" --list | grep -E "ndk;|build-tools;3[5-9]|platforms;android-3[5-9]" | tail -40; exit 1; }
+          "$SM" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
           echo "$SDK/platform-tools" >> "$GITHUB_PATH"
-          ls "$SDK/platforms"
+          echo "$SDK/build-tools/36.0.0" >> "$GITHUB_PATH"
+
+      - name: Validate project
+        run: |
+          test -f app/src/main/AndroidManifest.xml
+          test -f app/src/main/java/com/ditz/vkm/MainActivity.java
+          ./gradlew projects --stacktrace
 
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+
+      - name: Compile Java
+        run: ./gradlew :app:compileDebugJavaWithJavac --stacktrace
 
       - name: Unit tests
-        run: ./gradlew :app:test --stacktrace
+        run: ./gradlew :app:testDebugUnitTest --stacktrace
 
-      - name: Assemble release
-        run: ./gradlew :app:assembleRelease --stacktrace
+      - name: Lint
+        run: ./gradlew :app:lintDebug --stacktrace
 
-      - name: Collect APK
+      - name: Assemble debug and unsigned release
+        run: ./gradlew :app:assembleDebug :app:assembleRelease --stacktrace
+
+      - name: Validate APKs and collect artifacts
         run: |
+          set -e
           mkdir -p out
-          cp app/build/outputs/apk/release/app-release.apk out/VKM-release.apk
-          sha256sum out/VKM-release.apk
+          cp app/build/outputs/apk/debug/app-debug.apk out/VKM-debug.apk
+          RELEASE=$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | head -1)
+          test -n "$RELEASE"
+          cp "$RELEASE" out/VKM-release-unsigned.apk
+          unzip -t out/VKM-debug.apk >/dev/null
+          unzip -t out/VKM-release-unsigned.apk >/dev/null
+          AAPT2=$(ls "$ANDROID_HOME"/build-tools/36.0.0/aapt2 | head -1)
+          "$AAPT2" dump badging out/VKM-debug.apk | grep -q "package: name='com.ditz.vkm'"
+          "$AAPT2" dump badging out/VKM-release-unsigned.apk | grep -q "package: name='com.ditz.vkm'"
+          ls -lh out/
+          sha256sum out/VKM-debug.apk out/VKM-release-unsigned.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: VKM-apk
-          path: out/VKM-release.apk
+          name: VKM-debug-apk
+          path: out/VKM-debug.apk
           if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VKM-release-unsigned-apk
+          path: out/VKM-release-unsigned.apk
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VKM-build-reports
+          path: |
+            app/build/reports
+            app/build/test-results
+          if-no-files-found: warn

@@ -1,12 +1,23 @@
 VKM — Void Kernel Manager
+Copyright (C) 2026 ditz and contributors
 
-This application is a rebranded derivative of Minimal Kernel Manager (MKM) by
-Abhay Raj, https://github.com/abhay-byte/mkm, licensed under the GNU General
-Public License v3.0 (see LICENSE).
+This application is free software licensed under the GNU General Public
+License v3.0 (see LICENSE).
 
-Modifications in this repository: package/app rename to com.ditz.vkm, removal
-of the Play store flavor, removal of the boot-completed receivers, committed
-release signing key, and a trimmed repository layout.
+Provenance and derivative works:
+- Earlier VKM versions derived from Minimal Kernel Manager (MKM) by Abhay Raj,
+  https://github.com/abhay-byte/mkm, GPL-3.0.
+- VKM 2.0 (this rewrite) is a GPL-3.0 derivative that also audits and harvests
+  sysfs concept knowledge from SmartPack Kernel Manager by SmartPack,
+  https://github.com/SmartPack/SmartPack-Kernel-Manager, GPL-3.0, at upstream
+  commit c886fc8. SmartPack's licence and copyright notices are preserved.
+- FKM was used only as a behavioural/feature reference; no FKM source code or
+  resources are included.
+
+VKM 2.0 modifications include a fresh Java 17 + Material Design 3 UI,
+MediaTek-first hardware discovery, safe configuration engine with verification
+and rollback, removal of background services/boot receivers/Shizuku/committed
+signing keys, and new documentation/tests.
 
 Because this is a GPL-3.0 work, any distribution of the built APK must be
 accompanied by these sources under the same licence.
