@@ -30,10 +30,10 @@ jobs:
           echo "sdkmanager=$SM"
           (yes | "$SM" --licenses >/dev/null) || true
           "$SM" --install "platform-tools" "platforms;android-37.0" \
-                 "build-tools;37.0.0" "ndk;29.0.14206865" "cmake;3.22.1" \
+                 "build-tools;37.0.0" \
             || { echo "install failed, available:"; "$SM" --list | grep -E "ndk;|build-tools;3[5-9]|platforms;android-3[5-9]" | tail -40; exit 1; }
           echo "$SDK/platform-tools" >> "$GITHUB_PATH"
-          ls "$SDK/ndk" "$SDK/platforms"
+          ls "$SDK/platforms"
 
       - uses: gradle/actions/setup-gradle@v4
 

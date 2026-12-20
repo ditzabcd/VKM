@@ -22,7 +22,6 @@ android {
         targetSdk = 37
         versionCode = 12
         versionName = "1.11"
-        ndkVersion = "29.0.14206865"
         // Single store flavour: VKM is side loaded, not published to Play.
         buildConfigField("boolean", "SHOW_SHIZUKU_DOWNLOAD", "true")
 
@@ -45,18 +44,6 @@ android {
             .format(DateTimeFormatter.ofPattern("MMMM dd, yyyy", Locale.ENGLISH))
         buildConfigField("String", "BUILD_TIME", "\"$buildTime\"")
 
-        externalNativeBuild {
-            cmake {
-                cppFlags("-std=c++17")
-            }
-        }
-    }
-
-    externalNativeBuild {
-        cmake {
-            path = file("src/main/cpp/CMakeLists.txt")
-            version = "3.22.1"
-        }
     }
 
     // Disable dependency metadata block for F-Droid
