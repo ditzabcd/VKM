@@ -1,6 +1,5 @@
 package com.ditz.vkm.shell
 
-import com.topjohnwu.superuser.Shell
 import java.io.BufferedReader
 import java.io.InputStreamReader
 
@@ -12,6 +11,16 @@ import java.io.InputStreamReader
 object ShellManager {
     private const val COMMAND_TIMEOUT_MS = 10_000L
     private const val STREAM_JOIN_TIMEOUT_MS = 1_000L
+    private const val ROOT_PROBE_TIMEOUT_MS = 5_000L
+
+    /** Failed probes are retried after this delay so a slow first grant is picked up. */
+    private const val ROOT_RETRY_MS = 5_000L
+
+    @Volatile
+    private var rootProbe: Boolean? = null
+
+    @Volatile
+    private var rootProbeAt = 0L
 
     /** Last Shizuku transport failure, surfaced on the permission screen for bug reports. */
     @Volatile
@@ -43,7 +52,7 @@ object ShellManager {
      * Priority: Root → Local
      */
     fun getAvailableMethod(): AccessMethod {
-        return if (Shell.getShell().isRoot) AccessMethod.ROOT else AccessMethod.LOCAL
+        return if (hasRoot()) AccessMethod.ROOT else AccessMethod.LOCAL
     }
 
     /**
@@ -55,7 +64,7 @@ object ShellManager {
         val hasShizuku = ShizukuManager.hasPermission()
         
         // Check if root is available
-        val hasRoot = Shell.getShell().isRoot
+        val hasRoot = hasRoot()
         
         // Return true if either is available
         return hasShizuku || hasRoot
@@ -69,10 +78,35 @@ object ShellManager {
     }
     
     /**
-     * Check if root access is available via libsu
+     * Check if root access is available by running `su -c id -u`.
+     *
+     * Older builds asked libsu for its persistent root shell. KernelSU hands out
+     * root per command on this device, so the probe asks for one command and
+     * keeps the answer; a failed probe is retried after [ROOT_RETRY_MS] to cover
+     * the first grant being slow.
      */
     fun hasRoot(): Boolean {
-        return Shell.getShell().isRoot
+        val cached = rootProbe
+        if (cached != null && (cached || System.currentTimeMillis() - rootProbeAt < ROOT_RETRY_MS)) {
+            return cached
+        }
+        val ok = runCatching {
+            val process = ProcessBuilder("su", "-c", "id -u")
+                .redirectErrorStream(true)
+                .start()
+            runCatching { process.outputStream.close() }
+            val text = process.inputStream.bufferedReader().readText().trim()
+            waitForProcess(process, ROOT_PROBE_TIMEOUT_MS)
+            text == "0"
+        }.getOrDefault(false)
+        rootProbe = ok
+        rootProbeAt = System.currentTimeMillis()
+        return ok
+    }
+
+    /** Drops the cached probe result after a failed elevated command. */
+    fun invalidateRootProbe() {
+        rootProbe = null
     }
 
     /** Shizuku server started as uid 0 (e.g. `adb root` + rooted debugging): behaves as root without su. */
@@ -121,24 +155,19 @@ object ShellManager {
         exec(command, PrivilegeRequirement.ELEVATED_SYSFS, timeoutMs)
 
     /**
-     * Execute via root (libsu). libsu has no per-command timeout, so the job
-     * is enqueued and awaited with a deadline.
-     * ponytail: a hung command still occupies libsu's single root shell until it exits.
+     * Execute via root: one `su -c` process per command, killed at the deadline.
+     * No persistent root shell is kept.
      */
     private fun execRoot(command: String, timeoutMs: Long = COMMAND_TIMEOUT_MS): CommandResult {
-        val result = try {
-            Shell.cmd(command).enqueue().get(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
-        } catch (_: java.util.concurrent.TimeoutException) {
-            return CommandResult(-1, "", "Command timeout after ${timeoutMs / 1000} seconds", ExecutionBackend.ROOT, timedOut = true)
+        return try {
+            collectProcess(
+                ProcessBuilder("su", "-c", command).start(),
+                timeoutMs,
+                ExecutionBackend.ROOT
+            )
         } catch (e: Exception) {
-            return CommandResult(-1, "", "Root execution failed: ${e.message}", ExecutionBackend.ROOT)
+            CommandResult(-1, "", "Root execution failed: ${e.message}", ExecutionBackend.ROOT)
         }
-        return CommandResult(
-            result.code,
-            result.out.joinToString("\n").trim(),
-            result.err.joinToString("\n").trim(),
-            ExecutionBackend.ROOT
-        )
     }
 
     /**
@@ -260,31 +289,15 @@ object ShellManager {
     }
 
     private fun execRootStreaming(command: String, onOutput: (String) -> Unit): CommandResult {
-        val stdout = StringBuilder()
-        val stderr = StringBuilder()
-        
-        val stdoutCallback = object : java.util.ArrayList<String>() {
-            override fun add(element: String): Boolean {
-                stdout.append(element).append("\n")
-                onOutput(element)
-                return super.add(element)
-            }
+        val process = try {
+            ProcessBuilder("su", "-c", command).start()
+        } catch (e: Exception) {
+            return CommandResult(-1, "", "Root execution failed: ${e.message}", ExecutionBackend.ROOT)
         }
-        
-        val stderrCallback = object : java.util.ArrayList<String>() {
-            override fun add(element: String): Boolean {
-                stderr.append(element).append("\n")
-                onOutput("ERR: $element")
-                return super.add(element)
-            }
-        }
-
-        val result = Shell.cmd(command)
-            .to(stdoutCallback)
-            .to(stderrCallback)
-            .exec()
-            
-        return CommandResult(result.code, stdout.toString().trim(), stderr.toString().trim())
+        val result = collectProcess(process, COMMAND_TIMEOUT_MS, ExecutionBackend.ROOT)
+        result.stdout.lineSequence().filter { it.isNotBlank() }.forEach(onOutput)
+        result.stderr.lineSequence().filter { it.isNotBlank() }.forEach { onOutput("ERR: $it") }
+        return result
     }
 
     private fun execShizukuStreaming(command: String, onOutput: (String) -> Unit): CommandResult {

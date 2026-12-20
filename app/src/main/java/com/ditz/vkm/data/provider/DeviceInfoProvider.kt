@@ -3,14 +3,14 @@ package com.ditz.vkm.data.provider
 import android.os.Build
 import com.ditz.vkm.data.model.SystemOverview
 import com.ditz.vkm.shell.ShizukuManager
-import com.topjohnwu.superuser.Shell
+import com.ditz.vkm.shell.ShellManager
 
 object DeviceInfoProvider {
     fun getOverview(): SystemOverview {
         // uname release; SELinux denies apps /proc/version (audit spam on every poll)
         val kernelVersion = System.getProperty("os.version")?.split("-")?.getOrNull(0) ?: "Unknown"
 
-        val isRoot = Shell.getShell().isRoot
+        val isRoot = ShellManager.hasRoot()
         val isShizukuActive = ShizukuManager.isAvailable() && ShizukuManager.hasPermission()
 
         return SystemOverview(

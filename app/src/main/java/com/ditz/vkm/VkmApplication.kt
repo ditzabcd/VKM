@@ -4,24 +4,18 @@ import android.app.Application
 import com.ditz.vkm.shell.ShizukuManager
 import com.ditz.vkm.service.GameBoostRegistry
 import com.ditz.vkm.util.AppVisibilityMonitor
-import com.topjohnwu.superuser.Shell
 import rikka.shizuku.Shizuku
 
 class VkmApplication : Application() {
-    companion object {
-        init {
-            // Set settings before the main shell can be created
-            Shell.enableVerboseLogging = BuildConfig.DEBUG
-            Shell.setDefaultBuilder(
-                Shell.Builder.create()
-                    .setFlags(Shell.FLAG_REDIRECT_STDERR)
-                    .setTimeout(10)
-            )
-        }
-    }
 
     override fun onCreate() {
         super.onCreate()
+
+        // One off probe so the first screen can read the cached answer instead of
+        // waiting on `su` while composing.
+        java.util.concurrent.CompletableFuture.runAsync {
+            com.ditz.vkm.shell.ShellManager.hasRoot()
+        }
 
         ShizukuManager.init(this)
         AppVisibilityMonitor.init(this)

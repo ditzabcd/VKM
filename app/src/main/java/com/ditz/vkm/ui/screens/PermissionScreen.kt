@@ -301,7 +301,7 @@ fun PermissionRequestScreen(
 fun AccessMethodCard(
     onRequestShizukuPermission: () -> Unit
 ) {
-    // Shell.getShell() can block while the root shell starts: resolve it off the main thread.
+    // The root probe spawns `su`, so it is resolved off the main thread.
     // null = still checking (no LOCAL/"None" flash before the probe finishes).
     val access = rememberAccessSnapshot()
     val accessMethod = access?.method
