@@ -69,6 +69,9 @@ public final class ThermalManager {
     }
 
     public static double toCelsius(String raw) {
+        if (raw == null) {
+            return Double.NaN;
+        }
         try {
             double value = Double.parseDouble(raw.trim());
             if (Math.abs(value) > 1000) {

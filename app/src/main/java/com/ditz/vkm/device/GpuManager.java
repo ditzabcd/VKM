@@ -202,6 +202,9 @@ public final class GpuManager {
     }
 
     private static double parseDouble(String value) {
+        if (value == null) {
+            return -1;
+        }
         try {
             return Double.parseDouble(value.trim().replace("%", ""));
         } catch (NumberFormatException e) {

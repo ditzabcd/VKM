@@ -108,6 +108,9 @@ public final class MemoryManager {
     }
 
     private static long parseLong(String value, long fallback) {
+        if (value == null) {
+            return fallback;
+        }
         try {
             return Long.parseLong(value.trim());
         } catch (NumberFormatException e) {
