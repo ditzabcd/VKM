@@ -83,6 +83,9 @@ public final class RootNodeAccess implements NodeAccess {
         }
         String command = "printf '%s' '" + value + "' > '" + path + "'";
         RootResult result = shell.exec(command, 6000);
+        if (result.ok()) {
+            rootReads.remove(path);
+        }
         return result.ok();
     }
 }
