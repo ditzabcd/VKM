@@ -3,7 +3,6 @@
 
     <!-- Shizuku permission - enabled for v1.1 -->
     <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -53,29 +52,7 @@
                 android:value="Persistent battery monitor notification that keeps session tracking alive when the app is closed." />
         </service>
 
-        <service
-            android:name=".service.OverlayService"
-            android:enabled="true"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Floating performance monitor overlay for real-time system metrics visibility." />
-        </service>
 
-        <service
-            android:name=".service.OverlayTileService"
-            android:exported="true"
-            android:icon="@drawable/ic_stat_battery"
-            android:label="@string/tile_overlay_label"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
-                android:value="true" />
-        </service>
 
         <service
             android:name=".service.BootApplyService"
@@ -87,29 +64,7 @@
                 android:value="Applies saved kernel settings after device boot with a countdown notification." />
         </service>
 
-        <service
-            android:name=".service.GameBoostService"
-            android:enabled="true"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Keeps verified global CPU and GPU Game Boost tuning active with thermal safety monitoring." />
-        </service>
 
-        <service
-            android:name=".service.GameBoostTileService"
-            android:exported="true"
-            android:icon="@drawable/ic_stat_battery"
-            android:label="@string/game_boost"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
-                android:value="true" />
-        </service>
 
         <!-- Shizuku provider - enabled for v1.1 -->
         <provider

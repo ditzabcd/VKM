@@ -207,17 +207,6 @@ class BootApplyService : Service() {
                 .getOrElse { listOf("Memory (${it.message})") }
             }
 
-            // Game Boost (global performance session). enable() takes the
-            // coordinator lock itself, so it must run after withMutation returns.
-            if (BootSettingsManager.isGameBoostEnabled(this@BootApplyService)) {
-                GameBoostService.start(this@BootApplyService)
-                val result = if (!GameBoostService.awaitReady()) {
-                    GameBoostTransitionResult.Failure("Game Boost foreground service could not start")
-                } else GameBoostRegistry.manager(this@BootApplyService).enable()
-                if (result is GameBoostTransitionResult.Failure) {
-                    failures += "Game Boost (${result.reason})"
-                }
-            }
         }
         return ApplySummary(failures = failures, adjustments = adjustments)
     }

@@ -26,7 +26,6 @@ import com.ditz.vkm.ui.components.*
 import com.ditz.vkm.ui.viewmodel.GpuViewModel
 import com.ditz.vkm.utils.ShellUtils
 import com.ditz.vkm.ui.components.BootToggleCard
-import com.ditz.vkm.service.GameBoostRegistry
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -34,8 +33,6 @@ fun GpuScreen(viewModel: GpuViewModel = viewModel(), onOpenDrawer: () -> Unit = 
     val gpuStatus by viewModel.gpuStatus.collectAsState()
     val isRefreshing by viewModel.isRefreshing.collectAsState()
     val bootEnabled by viewModel.bootEnabled.collectAsState()
-    val gameBoostState by GameBoostRegistry.state.collectAsState()
-    val tuningOwned = gameBoostState !is com.ditz.vkm.data.model.GameBoostState.Off
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     var showGovernorSheet by remember { mutableStateOf(false) }
@@ -102,8 +99,8 @@ fun GpuScreen(viewModel: GpuViewModel = viewModel(), onOpenDrawer: () -> Unit = 
             BootToggleCard(
                 enabled = bootEnabled,
                 onToggle = { viewModel.toggleBootEnabled(it) },
-                interactive = !tuningOwned,
-                subtitle = if (tuningOwned) stringResource(com.ditz.vkm.R.string.game_boost_managed_reason) else stringResource(com.ditz.vkm.R.string.apply_on_boot_desc)
+                interactive = true,
+                subtitle = stringResource(com.ditz.vkm.R.string.apply_on_boot_desc)
             )
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -167,32 +164,32 @@ fun GpuScreen(viewModel: GpuViewModel = viewModel(), onOpenDrawer: () -> Unit = 
                         label = stringResource(com.ditz.vkm.R.string.gpu_governor),
                         value = gpuStatus.governor,
                         onClick = { showGovernorSheet = true },
-                        enabled = !tuningOwned && gpuStatus.governorWritable && gpuStatus.availableGovernors.isNotEmpty(),
-                        disabledReason = if (tuningOwned) "Managed by Game Boost. Disable Game Boost to edit." else gpuStatus.governorReason
+                        enabled = true && gpuStatus.governorWritable && gpuStatus.availableGovernors.isNotEmpty(),
+                        disabledReason = gpuStatus.governorReason
                     )
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     SettingRow(
                         label = stringResource(com.ditz.vkm.R.string.maximum_frequency),
                         value = gpuStatus.maxFreq,
                         onClick = { showMaxFreqSheet = true },
-                        enabled = !tuningOwned && gpuStatus.maxWritable && gpuStatus.availableFrequencies.isNotEmpty(),
-                        disabledReason = if (tuningOwned) "Managed by Game Boost. Disable Game Boost to edit." else gpuStatus.maxReason
+                        enabled = true && gpuStatus.maxWritable && gpuStatus.availableFrequencies.isNotEmpty(),
+                        disabledReason = gpuStatus.maxReason
                     )
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     SettingRow(
                         label = stringResource(com.ditz.vkm.R.string.minimum_frequency),
                         value = gpuStatus.minFreq,
                         onClick = { showMinFreqSheet = true },
-                        enabled = !tuningOwned && gpuStatus.minWritable && gpuStatus.availableFrequencies.isNotEmpty(),
-                        disabledReason = if (tuningOwned) "Managed by Game Boost. Disable Game Boost to edit." else gpuStatus.minReason
+                        enabled = true && gpuStatus.minWritable && gpuStatus.availableFrequencies.isNotEmpty(),
+                        disabledReason = gpuStatus.minReason
                     )
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     SettingRow(
                         label = stringResource(com.ditz.vkm.R.string.target_frequency),
                         value = gpuStatus.targetFreq,
                         onClick = { showTargetFreqSheet = true },
-                        enabled = !tuningOwned && gpuStatus.targetWritable && gpuStatus.availableFrequencies.isNotEmpty(),
-                        disabledReason = if (tuningOwned) "Managed by Game Boost. Disable Game Boost to edit." else gpuStatus.targetReason
+                        enabled = true && gpuStatus.targetWritable && gpuStatus.availableFrequencies.isNotEmpty(),
+                        disabledReason = gpuStatus.targetReason
                     )
                 }
             }

@@ -15,7 +15,7 @@ object TuningProfile {
     const val VERSION = 1
     const val MEMORY_BOOT_PREFS = "mkm_memory_boot"
 
-    val FILES = listOf(BootSettingsManager.PREFS_FILE, GameBoostAutoBoost.PREFS, MEMORY_BOOT_PREFS)
+    val FILES = listOf(BootSettingsManager.PREFS_FILE, MEMORY_BOOT_PREFS)
 
     private val BOOT_BOOLEAN = Regex("boot_(cpu|gpu|ram|storage|game_boost)_enabled")
     private val BOOT_STRING = Regex(
@@ -38,11 +38,6 @@ object TuningProfile {
             BOOT_BOOLEAN.matches(key) -> value is Boolean
             BOOT_STRING.matches(key) -> value is String && safeString(value)
             else -> false // safe-mode guard keys and anything unknown
-        }
-        GameBoostAutoBoost.PREFS -> when (key) {
-            GameBoostAutoBoost.KEY_ENABLED -> value is Boolean
-            GameBoostAutoBoost.KEY_PACKAGES -> value is Set<*> && value.all { it is String && GameBoostAutoBoost.isValidPackage(it) }
-            else -> false
         }
         // Owned by the RAM/storage agent: accept simple keys with primitive, shell-safe values.
         MEMORY_BOOT_PREFS -> GENERIC_KEY.matches(key) && when (value) {

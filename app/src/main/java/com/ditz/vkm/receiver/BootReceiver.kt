@@ -7,9 +7,6 @@ import android.os.Build
 import com.ditz.vkm.service.BatteryMonitorService
 import com.ditz.vkm.service.BootApplyService
 import com.ditz.vkm.service.BootSettingsManager
-import com.ditz.vkm.service.GameBoostAutoBoost
-import com.ditz.vkm.service.GameBoostService
-import com.ditz.vkm.service.GameBoostSnapshotStore
 
 /**
  * Restarts the battery monitor foreground service after device boot
@@ -21,16 +18,6 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
 
-        // A previous-boot Game Boost session is never resumed: remove its
-        // ownership snapshot so a reboot cannot replay stale tuning. Game Boost
-        // starts at boot only through the explicit opt-in "apply on boot"
-        // setting (BootApplyService) or per-app auto boost.
-        val gameBoostStore = GameBoostSnapshotStore(context)
-        gameBoostStore.load()?.let { snapshot ->
-            if (!gameBoostStore.isSameBoot(snapshot)) gameBoostStore.clear()
-        }
-
-        // --- Battery monitor (existing behaviour) ---
         val batteryPrefs = context.getSharedPreferences(
             BatteryMonitorService.PREFS_NAME,
             Context.MODE_PRIVATE
@@ -47,10 +34,6 @@ class BootReceiver : BroadcastReceiver() {
             }
         }
 
-        // --- Per-app auto boost watcher ---
-        if (GameBoostAutoBoost.isEnabled(context)) GameBoostService.start(context)
-
-        // --- Boot settings (new) ---
         if (BootSettingsManager.hasAnyEnabled(context)) {
             val bootIntent = Intent(context, BootApplyService::class.java).apply {
                 action = BootApplyService.ACTION_START

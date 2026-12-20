@@ -29,7 +29,6 @@ import com.ditz.vkm.R
 import com.ditz.vkm.service.BatteryMonitorService
 import com.ditz.vkm.service.BatterySessionTracker
 import com.ditz.vkm.service.BootSettingsManager
-import com.ditz.vkm.service.GameBoostAutoBoost
 import com.ditz.vkm.service.TuningProfile
 import com.ditz.vkm.shell.ShellManager
 import com.ditz.vkm.ui.components.*
@@ -625,7 +624,7 @@ fun SettingsScreen(
                     stringResource(
                         R.string.tuning_profile_summary,
                         counts[BootSettingsManager.PREFS_FILE] ?: 0,
-                        counts[GameBoostAutoBoost.PREFS] ?: 0,
+                        0,
                         counts[TuningProfile.MEMORY_BOOT_PREFS] ?: 0,
                         profile.rejected
                     )
@@ -672,7 +671,7 @@ fun SettingsScreen(
     if (showThemeDialog) {
         SelectionBottomSheet(
             title = stringResource(com.ditz.vkm.R.string.app_theme),
-            items = AppTheme.values().map { it.name },
+            items = listOf(AppTheme.SYSTEM, AppTheme.LIGHT, AppTheme.DARK).map { it.name },
             selectedItem = theme.name,
             onDismiss = { showThemeDialog = false },
             onItemSelected = {

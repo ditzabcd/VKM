@@ -3,9 +3,7 @@ package com.ditz.vkm
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -59,8 +57,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.ditz.vkm.navigation.Screen
 import com.ditz.vkm.navigation.navItems
-import com.ditz.vkm.service.OverlayService
-import com.ditz.vkm.service.GameBoostService
 import com.ditz.vkm.ui.screens.BatteryHistoryScreen
 import com.ditz.vkm.ui.screens.BatteryScreen
 import com.ditz.vkm.ui.screens.NotificationSettingsScreen
@@ -69,11 +65,9 @@ import com.ditz.vkm.ui.screens.DischargingNotificationSettingsScreen
 import com.ditz.vkm.ui.screens.MonitoringNotificationSettingsScreen
 import com.ditz.vkm.ui.screens.CpuScreen
 import com.ditz.vkm.ui.screens.GpuScreen
-import com.ditz.vkm.ui.screens.GameBoostScreen
 import com.ditz.vkm.ui.screens.HomeScreen
 import com.ditz.vkm.ui.screens.PowerScreen
 import com.ditz.vkm.ui.screens.RamScreen
-import com.ditz.vkm.ui.screens.OverlayScreen
 import com.ditz.vkm.ui.screens.StorageScreen
 import com.ditz.vkm.ui.screens.SettingsScreen
 import com.ditz.vkm.ui.theme.MKMTheme
@@ -93,15 +87,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val openBattery = intent?.action == com.ditz.vkm.service.BatteryMonitorService.ACTION_OPEN_BATTERY
-        val openGameBoost = intent?.action == GameBoostService.ACTION_OPEN_GAME_BOOST
-        resumeOverlayIfEnabled()
         setContent {
             val settingsViewModel: SettingsViewModel = viewModel()
             val homeViewModel: HomeViewModel = viewModel()
             val theme by settingsViewModel.theme.collectAsState()
 
             MKMTheme(appTheme = theme) {
-                MainScreen(settingsViewModel, homeViewModel, navigateToBattery = openBattery, navigateToGameBoost = openGameBoost)
+                MainScreen(settingsViewModel, homeViewModel, navigateToBattery = openBattery)
             }
         }
     }
@@ -111,26 +103,6 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         if (intent.action == com.ditz.vkm.service.BatteryMonitorService.ACTION_OPEN_BATTERY) {
             recreate()
-        } else if (intent.action == GameBoostService.ACTION_OPEN_GAME_BOOST) {
-            recreate()
-        }
-    }
-
-    private fun resumeOverlayIfEnabled() {
-        val prefs = getSharedPreferences("overlay_prefs", Context.MODE_PRIVATE)
-        val enabled = prefs.getBoolean("enabled", false)
-        if (!enabled) return
-        if (OverlayService.isRunning) return
-        if (!Settings.canDrawOverlays(this)) {
-            // Permission was revoked while app was dead - clear stale flag
-            prefs.edit().putBoolean("enabled", false).apply()
-            return
-        }
-        val intent = Intent(this, OverlayService::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            startForegroundService(intent)
-        } else {
-            startService(intent)
         }
     }
 }
@@ -140,8 +112,7 @@ class MainActivity : ComponentActivity() {
 fun MainScreen(
     settingsViewModel: SettingsViewModel,
     homeViewModel: HomeViewModel,
-    navigateToBattery: Boolean = false,
-    navigateToGameBoost: Boolean = false
+    navigateToBattery: Boolean = false
 ) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -162,17 +133,6 @@ fun MainScreen(
         }
     }
 
-    LaunchedEffect(navigateToGameBoost) {
-        if (navigateToGameBoost) {
-            navController.navigate(Screen.GameBoost.route) {
-                popUpTo(navController.graph.findStartDestination().id) {
-                    saveState = true
-                }
-                launchSingleTop = true
-                restoreState = true
-            }
-        }
-    }
     
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -206,7 +166,7 @@ fun MainScreen(
                 ) {
                     navItems.forEach { screen ->
                     val selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true
-                    val isEnabled = isAccessGranted || screen == Screen.Home || screen == Screen.Settings || screen == Screen.Overlay || screen == Screen.Battery
+                    val isEnabled = isAccessGranted || screen == Screen.Home || screen == Screen.Settings || screen == Screen.Battery
                     
                     NavigationDrawerItem(
                         label = { Text(stringResource(screen.labelResId)) },
@@ -277,7 +237,6 @@ fun MainScreen(
             composable(Screen.RAM.route) { RamScreen(onOpenDrawer = openDrawer) }
             composable(Screen.CPU.route) { CpuScreen(onOpenDrawer = openDrawer) }
             composable(Screen.GPU.route) { GpuScreen(onOpenDrawer = openDrawer) }
-            composable(Screen.GameBoost.route) { GameBoostScreen(onOpenDrawer = openDrawer) }
             composable(Screen.Storage.route) { StorageScreen(onOpenDrawer = openDrawer) }
             composable(Screen.Power.route) { PowerScreen(onOpenDrawer = openDrawer) }
             composable(Screen.Battery.route) {
@@ -314,7 +273,6 @@ fun MainScreen(
             composable(Screen.MonitoringNotification.route) {
                 MonitoringNotificationSettingsScreen(onBack = { navController.popBackStack() })
             }
-            composable(Screen.Overlay.route) { OverlayScreen(onOpenDrawer = openDrawer) }
             composable(Screen.Settings.route) {
                 SettingsScreen(
                     viewModel = settingsViewModel,

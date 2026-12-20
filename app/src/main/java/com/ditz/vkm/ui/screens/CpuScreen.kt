@@ -40,7 +40,6 @@ import com.ditz.vkm.ui.components.ThermalCard
 import com.ditz.vkm.ui.viewmodel.CpuViewModel
 import com.ditz.vkm.utils.ShellUtils
 import com.ditz.vkm.ui.components.BootToggleCard
-import com.ditz.vkm.service.GameBoostRegistry
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,8 +47,6 @@ fun CpuScreen(viewModel: CpuViewModel = viewModel(), onOpenDrawer: () -> Unit = 
     val cpuStatus by viewModel.cpuStatus.collectAsState()
     val isRefreshing by viewModel.isRefreshing.collectAsState()
     val bootEnabled by viewModel.bootEnabled.collectAsState()
-    val gameBoostOwned by GameBoostRegistry.state.collectAsState()
-    val tuningOwned = gameBoostOwned !is com.ditz.vkm.data.model.GameBoostState.Off
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val usageEstimated by viewModel.usageEstimated.collectAsState()
     val throttleInfo by viewModel.throttleInfo.collectAsState()
@@ -140,7 +137,7 @@ fun CpuScreen(viewModel: CpuViewModel = viewModel(), onOpenDrawer: () -> Unit = 
                         isLoading = isRefreshing && thermalStatus.zones.isEmpty(), // Only show specific loading if empty
                         onSetLimit = { limit -> viewModel.setThermalLimit(limit) },
                         onDisableThrottling = { viewModel.disableThrottling() },
-                        controlsEnabled = !tuningOwned,
+                        controlsEnabled = true,
                         onRestoreThermal = { viewModel.restoreThermal() },
                         report = thermalReport,
                         restored = thermalRestored
@@ -158,8 +155,8 @@ fun CpuScreen(viewModel: CpuViewModel = viewModel(), onOpenDrawer: () -> Unit = 
                 BootToggleCard(
                     enabled = bootEnabled,
                     onToggle = { viewModel.toggleBootEnabled(it) },
-                    interactive = !tuningOwned,
-                    subtitle = if (tuningOwned) stringResource(com.ditz.vkm.R.string.game_boost_managed_reason) else stringResource(com.ditz.vkm.R.string.apply_on_boot_desc)
+                    interactive = true,
+                    subtitle = stringResource(com.ditz.vkm.R.string.apply_on_boot_desc)
                 )
             }
 
@@ -170,7 +167,7 @@ fun CpuScreen(viewModel: CpuViewModel = viewModel(), onOpenDrawer: () -> Unit = 
             items(cpuStatus.clusters) { cluster ->
                 CpuClusterCard(
                     cluster = cluster,
-                    controlsEnabled = !tuningOwned,
+                    controlsEnabled = true,
                     onGovernorClick = { selectedPolicyForGovernor = cluster.id },
                     onMaxFreqClick = { selectedPolicyForMaxFreq = cluster.id },
                     onMinFreqClick = { selectedPolicyForMinFreq = cluster.id },
@@ -191,7 +188,7 @@ fun CpuScreen(viewModel: CpuViewModel = viewModel(), onOpenDrawer: () -> Unit = 
             if (coreStates.isNotEmpty()) item {
                 CoreOnlineCard(
                     states = coreStates,
-                    controlsEnabled = !tuningOwned,
+                    controlsEnabled = true,
                     onToggle = { id, online ->
                         viewModel.setCoreOnline(id, online) { result ->
                             if (result is com.ditz.vkm.data.model.ApplyResult.Failed) {
@@ -208,7 +205,7 @@ fun CpuScreen(viewModel: CpuViewModel = viewModel(), onOpenDrawer: () -> Unit = 
             GovernorTunablesDialog(
                 policyId = policyId,
                 viewModel = viewModel,
-                controlsEnabled = !tuningOwned,
+                controlsEnabled = true,
                 onDismiss = { tunablesPolicy = null }
             )
         }
