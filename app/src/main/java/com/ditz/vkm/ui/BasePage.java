@@ -93,9 +93,7 @@ public abstract class BasePage extends Fragment {
     protected abstract void build(LinearLayout root);
 
     protected void section(LinearLayout parent, String title) {
-        android.widget.TextView t = Ui.text(requireContext(), title, 11.5f, R.attr.vkm_text2);
-        t.setAllCaps(true);
-        t.setLetterSpacing(0.12f);
+        android.widget.TextView t = Ui.medium(requireContext(), title, 15, R.attr.vkm_text);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = Ui.dp(requireContext(), 18);
@@ -253,10 +251,26 @@ public abstract class BasePage extends Fragment {
 
     public void apply(RowView row, String label, String path, String value,
                       SafeConfig.Validator validator) {
+        new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                .setTitle("Apply " + label + "?")
+                .setMessage(path + "\n\nNew value: " + value
+                        + "\nThe current value is saved before writing. Read-back is checked; rollback is attempted on failure.")
+                .setNegativeButton("Cancel", (d, w) -> requestRefresh())
+                .setOnCancelListener(d -> requestRefresh())
+                .setPositiveButton("Apply", (d, w) -> applyConfirmed(row, label, path, value, validator))
+                .show();
+    }
+
+    private void applyConfirmed(RowView row, String label, String path, String value,
+                                SafeConfig.Validator validator) {
+        final LinearLayout expected = root;
         final Context app = requireContext().getApplicationContext();
         Ui.IO.execute(() -> {
             SafeConfig.Outcome o = SafeConfig.apply(label, path, value, validator);
             Ui.MAIN.post(() -> {
+                if (root != expected || !isAdded() || !resumed) {
+                    return;
+                }
                 if (row != null) {
                     row.setStatus(o.ok ? "VERIFIED" : "FAILED", o.ok ? R.attr.vkm_ok : R.attr.vkm_err);
                 }
@@ -294,11 +308,12 @@ public abstract class BasePage extends Fragment {
             return;
         }
         inFlight = true;
+        final LinearLayout expected = root;
         Ui.IO.execute(() -> {
             Map<String, String> data = Sysfs.readMany(paths);
             Ui.MAIN.post(() -> {
                 inFlight = false;
-                if (!resumed || !isAdded()) {
+                if (!resumed || !isAdded() || root != expected) {
                     return;
                 }
                 for (Binding b : bindings) {
@@ -332,6 +347,9 @@ public abstract class BasePage extends Fragment {
     public void onDestroyView() {
         resumed = false;
         handler.removeCallbacks(tick);
+        root = null;
+        bindings.clear();
+        extraPaths.clear();
         super.onDestroyView();
     }
 

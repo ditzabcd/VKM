@@ -2,76 +2,81 @@ package com.ditz.vkm.core;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.json.JSONTokener;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
-/** JSON codec for profiles, backups and exported configuration maps. */
 public final class ProfileCodec {
     public static final class Profile {
         public String name;
         public final LinkedHashMap<String, String> values = new LinkedHashMap<>();
 
-        public Profile(String name) {
-            this.name = name;
-        }
+        public Profile(String name) { this.name = name; }
     }
 
-    private ProfileCodec() {
-    }
+    private ProfileCodec() { }
 
     public static String encodeProfiles(List<Profile> profiles) {
-        JSONObject root = new JSONObject();
-        JSONArray arr = new JSONArray();
         try {
-            for (Profile p : profiles) {
-                JSONObject o = new JSONObject();
-                o.put("name", p.name);
-                o.put("values", new JSONObject(p.values));
-                arr.put(o);
+            if (profiles == null || profiles.size() > 100) {
+                throw new IllegalArgumentException("Too many profiles");
             }
-            root.put("profiles", arr);
-        } catch (Exception ignored) {
+            JSONArray arr = new JSONArray();
+            Set<String> names = new HashSet<>();
+            for (Profile p : profiles) {
+                validateName(p.name);
+                validateValues(p.values);
+                if (!names.add(p.name)) {
+                    throw new IllegalArgumentException("Duplicate profile name");
+                }
+                arr.put(new JSONObject().put("name", p.name).put("values", new JSONObject(p.values)));
+            }
+            return new JSONObject().put("profiles", arr).toString();
+        } catch (Exception e) {
+            throw new IllegalArgumentException("Cannot encode profiles", e);
         }
-        return root.toString();
     }
 
     public static List<Profile> decodeProfiles(String json) {
         List<Profile> out = new ArrayList<>();
-        if (json == null || json.trim().isEmpty()) {
+        if (json == null) {
             return out;
         }
         try {
-            JSONObject root = new JSONObject(json);
-            JSONArray arr = root.optJSONArray("profiles");
-            if (arr == null) {
-                return out;
+            JSONObject root = object(json);
+            JSONArray arr = root.getJSONArray("profiles");
+            if (arr.length() > 100) {
+                throw new IllegalArgumentException("Too many profiles");
             }
+            Set<String> names = new HashSet<>();
             for (int i = 0; i < arr.length(); i++) {
-                JSONObject o = arr.optJSONObject(i);
-                if (o == null) {
-                    continue;
+                JSONObject o = arr.getJSONObject(i);
+                Object name = o.get("name");
+                if (!(name instanceof String)) {
+                    throw new IllegalArgumentException("Profile name must be text");
                 }
-                Profile p = new Profile(o.optString("name", "Profile"));
-                JSONObject vals = o.optJSONObject("values");
-                if (vals != null) {
-                    Iterator<String> it = vals.keys();
-                    while (it.hasNext()) {
-                        String k = it.next();
-                        p.values.put(k, vals.optString(k));
-                    }
+                validateName((String) name);
+                if (!names.add((String) name)) {
+                    throw new IllegalArgumentException("Duplicate profile name");
                 }
+                Profile p = new Profile((String) name);
+                p.values.putAll(decodeMap(o.getJSONObject("values").toString()));
                 out.add(p);
             }
-        } catch (Exception ignored) {
+            return out;
+        } catch (Exception e) {
+            throw new IllegalArgumentException("Invalid profiles; saved data left unchanged", e);
         }
-        return out;
     }
 
     public static String encodeMap(Map<String, String> map) {
+        validateValues(map);
         return new JSONObject(map).toString();
     }
 
@@ -81,14 +86,54 @@ public final class ProfileCodec {
             return out;
         }
         try {
-            JSONObject o = new JSONObject(json);
+            JSONObject o = object(json);
             Iterator<String> it = o.keys();
             while (it.hasNext()) {
                 String k = it.next();
-                out.put(k, o.optString(k));
+                Object value = o.get(k);
+                if (!(value instanceof String)) {
+                    throw new IllegalArgumentException("Configuration value must be text");
+                }
+                out.put(k, (String) value);
             }
-        } catch (Exception ignored) {
+            validateValues(out);
+            return out;
+        } catch (Exception e) {
+            throw new IllegalArgumentException("Invalid configuration map", e);
         }
-        return out;
+    }
+
+    static JSONObject object(String json) {
+        try {
+            if (json == null || json.length() > 1024 * 1024) {
+                throw new IllegalArgumentException("JSON missing or too large");
+            }
+            JSONTokener tokener = new JSONTokener(json);
+            Object value = tokener.nextValue();
+            if (!(value instanceof JSONObject) || tokener.nextClean() != 0) {
+                throw new IllegalArgumentException("Expected one JSON object");
+            }
+            return (JSONObject) value;
+        } catch (Exception e) {
+            throw new IllegalArgumentException("Invalid JSON object", e);
+        }
+    }
+
+    static void validateName(String name) {
+        if (name == null || name.isEmpty() || name.length() > 48 || !name.equals(name.trim())
+                || name.contains("..") || name.matches(".*[\\p{Cntrl}/\\\\].*")) {
+            throw new IllegalArgumentException("Invalid profile name");
+        }
+    }
+
+    static void validateValues(Map<String, String> values) {
+        if (values == null || values.size() > 256) {
+            throw new IllegalArgumentException("Too many configuration values");
+        }
+        for (Map.Entry<String, String> e : values.entrySet()) {
+            if (!Sysfs.writablePath(e.getKey()) || e.getKey().length() > 256 || !ValueCheck.safeValue(e.getValue())) {
+                throw new IllegalArgumentException("Unsafe configuration path or value");
+            }
+        }
     }
 }

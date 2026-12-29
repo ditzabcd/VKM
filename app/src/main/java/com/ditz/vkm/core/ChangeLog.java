@@ -2,10 +2,8 @@ package com.ditz.vkm.core;
 
 import org.json.JSONObject;
 
-import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.FileReader;
+import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -86,11 +84,7 @@ public final class ChangeLog {
         while (records.size() > MAX) {
             records.removeLast();
         }
-        try (FileOutputStream out = new FileOutputStream(file, true)) {
-            out.write((r.toJson().toString() + "\n").getBytes(StandardCharsets.UTF_8));
-        } catch (Exception ignored) {
-            // history stays in memory even when disk write fails
-        }
+        persist();
     }
 
     public synchronized List<Record> recent(int limit) {
@@ -105,30 +99,45 @@ public final class ChangeLog {
     }
 
     public synchronized void clear() {
+        Profiles.writeText(file, "");
         records.clear();
-        try (FileOutputStream out = new FileOutputStream(file, false)) {
-            out.write(new byte[0]);
-        } catch (Exception ignored) {
-        }
     }
 
     private void load() {
         if (file == null || !file.exists()) {
             return;
         }
-        try (BufferedReader br = new BufferedReader(new FileReader(file))) {
-            String line;
-            List<Record> tmp = new ArrayList<>();
-            while ((line = br.readLine()) != null) {
+        try (RandomAccessFile in = new RandomAccessFile(file, "r")) {
+            long offset = Math.max(0, in.length() - 1024 * 1024);
+            in.seek(offset);
+            if (offset > 0) {
+                in.readLine();
+            }
+            byte[] tail = new byte[(int) (in.length() - in.getFilePointer())];
+            in.readFully(tail);
+            for (String line : new String(tail, StandardCharsets.UTF_8).split("\n")) {
                 Record r = Record.fromJson(line);
                 if (r != null) {
-                    tmp.add(r);
+                    records.addFirst(r);
+                    if (records.size() > MAX) {
+                        records.removeLast();
+                    }
                 }
             }
-            for (int i = tmp.size() - 1; i >= 0; i--) {
-                records.addLast(tmp.get(i));
-            }
         } catch (Exception ignored) {
+        }
+    }
+
+    private void persist() {
+        StringBuilder text = new StringBuilder();
+        java.util.Iterator<Record> it = records.descendingIterator();
+        while (it.hasNext()) {
+            text.append(it.next().toJson()).append('\n');
+        }
+        try {
+            Profiles.writeText(file, text.toString());
+        } catch (RuntimeException ignored) {
+            // Failed history persistence must not interrupt configuration rollback.
         }
     }
 }

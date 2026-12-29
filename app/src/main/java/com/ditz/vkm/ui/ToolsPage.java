@@ -16,6 +16,8 @@ import com.ditz.vkm.core.Prefs;
 import com.ditz.vkm.core.ProfileCodec;
 import com.ditz.vkm.core.Profiles;
 import com.ditz.vkm.core.Sysfs;
+import com.ditz.vkm.core.SafeConfig;
+import com.ditz.vkm.core.ControlPolicy;
 import com.ditz.vkm.hw.CpuHw;
 import com.ditz.vkm.hw.Hardware;
 import com.ditz.vkm.hw.MemHw;
@@ -156,11 +158,11 @@ public final class ToolsPage {
                             Ui.MAIN.post(() -> toast("Profile not found"));
                             return;
                         }
-                        String summary = Profiles.get().applyProfile(found);
-                        if (summary.endsWith("0 failed")) {
+                        SafeConfig.Outcome outcome = Profiles.get().applyProfile(found);
+                        if (outcome.ok) {
                             Prefs.setActiveProfile(app, name);
                         }
-                        final String s = summary;
+                        final String s = outcome.message;
                         Ui.MAIN.post(() -> {
                             if (!page.isAdded()) {
                                 return;
@@ -209,7 +211,7 @@ public final class ToolsPage {
                     .setTitle("Restore backup")
                     .setMessage("Restore values from " + name + "? Existing current values are read and rollback is attempted per path.")
                     .setPositiveButton("Restore", (d, w) -> Ui.IO.execute(() -> {
-                        String summary = Profiles.get().restoreBackup(name);
+                        String summary = Profiles.get().restoreBackup(name).message;
                         Ui.MAIN.post(() -> {
                             if (!page.isAdded()) {
                                 return;
@@ -227,7 +229,7 @@ public final class ToolsPage {
                     .setTitle("Reset defaults")
                     .setMessage("Restore every interface to the original value captured before VKM first changed it?")
                     .setPositiveButton("Reset", (d, w) -> Ui.IO.execute(() -> {
-                        String summary = Profiles.get().resetDefaults();
+                        String summary = Profiles.get().resetDefaults().message;
                         Ui.MAIN.post(() -> {
                             if (!page.isAdded()) {
                                 return;
@@ -260,7 +262,7 @@ public final class ToolsPage {
                 File out = new File(app.getFilesDir(), "vkm-audit-" + System.currentTimeMillis() + ".json");
                 String msg;
                 try (FileOutputStream fos = new FileOutputStream(out, false)) {
-                    fos.write(ProfileCodec.encodeMap(Hardware.get().auditMap()).getBytes(StandardCharsets.UTF_8));
+                    fos.write(new org.json.JSONObject(Hardware.get().auditMap()).toString(2).getBytes(StandardCharsets.UTF_8));
                     msg = "Audit exported: " + out.getAbsolutePath();
                 } catch (Exception e) {
                     msg = "Audit export failed: " + e.getMessage();
@@ -369,7 +371,8 @@ public final class ToolsPage {
             Map<String, String> data = Sysfs.readMany(paths);
             for (String p : paths) {
                 String v = data.get(p);
-                if (v != null && Sysfs.writablePath(p) && !out.containsKey(p)) {
+                if (v != null && Sysfs.canWrite(p) && !out.containsKey(p)
+                        && ControlPolicy.validate(p, v.trim(), SafeConfig.DEFAULT_BACKEND, data) == null) {
                     out.put(p, v.trim());
                 }
             }

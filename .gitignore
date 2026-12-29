@@ -10,3 +10,5 @@ out/
 # local outputs
 *.apk
 *.keystore
+*.p12
+signing/

@@ -46,6 +46,7 @@ public final class Sysfs {
                 String v = r.out.trim();
                 return v.isEmpty() ? null : v;
             }
+            return null;
         }
         return directRead(path);
     }
@@ -72,26 +73,34 @@ public final class Sysfs {
             if (i > 0) {
                 sb.append("; ");
             }
-            sb.append("echo '@@VKM").append(i).append("@@'; cat ").append(quote(safe.get(i))).append(" 2>/dev/null");
+            sb.append("printf '\\n@@VKM").append(i).append("@@\\n'; cat ")
+                    .append(quote(safe.get(i))).append(" 2>/dev/null; printf '\\n@@END")
+                    .append(i).append("@@%s\\n' \"$?\"");
         }
         Result r = RootShell.su(sb.toString(), 10);
-        if (!r.ok()) {
-            for (String p : safe) {
-                out.put(p, null);
-            }
-            return out;
+        return parseBatch(safe, r.ok() ? r.out : null);
+    }
+
+    static Map<String, String> parseBatch(List<String> safe, String body) {
+        LinkedHashMap<String, String> out = new LinkedHashMap<>();
+        if (body == null) {
+            body = "";
         }
-        String body = r.out;
         for (int i = 0; i < safe.size(); i++) {
-            String start = "@@VKM" + i + "@@";
+            String start = "\n@@VKM" + i + "@@\n";
             int a = body.indexOf(start);
             if (a < 0) {
                 out.put(safe.get(i), null);
                 continue;
             }
             a += start.length();
-            int b = body.indexOf("\n@@VKM", a);
-            String chunk = (b < 0 ? body.substring(a) : body.substring(a, b)).trim();
+            String end = "\n@@END" + i + "@@";
+            int b = body.indexOf(end, a);
+            if (b < 0 || !body.startsWith("0\n", b + end.length())) {
+                out.put(safe.get(i), null);
+                continue;
+            }
+            String chunk = body.substring(a, b).trim();
             out.put(safe.get(i), chunk.isEmpty() ? null : chunk);
         }
         return out;
@@ -141,8 +150,13 @@ public final class Sysfs {
         if (!writablePath(path) || !ValueCheck.safeValue(value) || !RootShell.available()) {
             return false;
         }
-        Result r = RootShell.su("echo " + quote(value.trim()) + " > " + quote(path), 5);
+        Result r = RootShell.su("printf '%s\\n' " + quote(value) + " > " + quote(path), 5);
         return r.ok();
+    }
+
+    public static boolean canWrite(String path) {
+        return writablePath(path) && RootShell.available()
+                && RootShell.su("test -w " + quote(path), 3).ok();
     }
 
     /** Direct read used only when root is unavailable; null if SELinux denies it. */
@@ -154,7 +168,10 @@ public final class Sysfs {
             byte[] buf = new byte[8192];
             java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
             int n;
-            while ((n = in.read(buf)) > 0 && bo.size() < MAX_BYTES) {
+            while ((n = in.read(buf)) > 0) {
+                if (n > MAX_BYTES - bo.size()) {
+                    return null;
+                }
                 bo.write(buf, 0, n);
             }
             String v = new String(bo.toByteArray(), StandardCharsets.UTF_8).trim();

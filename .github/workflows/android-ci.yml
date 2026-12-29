@@ -21,6 +21,10 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+
       - name: Install Android SDK 36
         run: |
           SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
@@ -37,10 +41,6 @@ jobs:
           test -f app/src/main/AndroidManifest.xml
           test -f app/src/main/java/com/ditz/vkm/MainActivity.java
           ./gradlew projects --stacktrace
-
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          cache-read-only: false
 
       - name: Compile Java
         run: ./gradlew :app:compileDebugJavaWithJavac --stacktrace
@@ -83,6 +83,7 @@ jobs:
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: VKM-build-reports
           path: |

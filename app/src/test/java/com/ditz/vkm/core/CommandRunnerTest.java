@@ -26,4 +26,13 @@ public class CommandRunnerTest {
         assertFalse(r.ok());
         assertTrue("timeout took too long: " + elapsed, elapsed < 4000);
     }
+
+    @Test
+    public void truncatedOutputCannotReportSuccess() {
+        Result r = CommandRunner.exec(new String[]{"/bin/sh", "-c", "printf 123456789"}, 5, 4);
+        assertEquals("1234", r.out);
+        assertEquals(0, r.code);
+        assertTrue(r.incomplete);
+        assertFalse(r.ok());
+    }
 }

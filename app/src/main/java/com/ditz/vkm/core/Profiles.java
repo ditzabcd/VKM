@@ -1,12 +1,20 @@
 package com.ditz.vkm.core;
 
 import android.content.Context;
+import android.system.Os;
+import android.system.OsConstants;
 
 import org.json.JSONObject;
 
 import java.io.File;
+import java.io.FileDescriptor;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -14,7 +22,7 @@ import java.util.Map;
 
 /** Profiles, originals snapshots, backups and reset-to-defaults. */
 public final class Profiles {
-    private static Profiles instance;
+    private static volatile Profiles instance;
     private final File profilesFile;
     private final File originalsFile;
     private final File backupDir;
@@ -49,18 +57,20 @@ public final class Profiles {
         return instance;
     }
 
-    /** Called by SafeConfig after the first successful write to a path. */
-    public static void rememberOriginal(String path, String oldValue) {
+    static void rememberOriginals(Map<String, String> values) {
         Profiles p = instance;
-        if (p == null || oldValue == null) {
-            return;
+        if (p == null) {
+            throw new IllegalStateException("Original-value storage unavailable");
         }
         synchronized (p) {
             Map<String, String> map = p.originals();
-            if (!map.containsKey(path)) {
-                map.put(path, oldValue);
-                writeText(p.originalsFile, ProfileCodec.encodeMap(map));
+            ProfileCodec.validateValues(values);
+            for (Map.Entry<String, String> e : values.entrySet()) {
+                if (!map.containsKey(e.getKey())) {
+                    map.put(e.getKey(), e.getValue());
+                }
             }
+            writeText(p.originalsFile, ProfileCodec.encodeMap(map));
         }
     }
 
@@ -69,6 +79,7 @@ public final class Profiles {
     }
 
     public synchronized void save(ProfileCodec.Profile profile) {
+        ProfileCodec.encodeProfiles(java.util.Collections.singletonList(profile));
         List<ProfileCodec.Profile> list = all();
         list.removeIf(p -> p.name.equals(profile.name));
         list.add(profile);
@@ -76,6 +87,7 @@ public final class Profiles {
     }
 
     public synchronized void delete(String name) {
+        ProfileCodec.validateName(name);
         List<ProfileCodec.Profile> list = all();
         list.removeIf(p -> p.name.equals(name));
         writeText(profilesFile, ProfileCodec.encodeProfiles(list));
@@ -85,53 +97,38 @@ public final class Profiles {
         return ProfileCodec.decodeMap(readFile(originalsFile));
     }
 
-    public synchronized String resetDefaults() {
-        return applyMap("Reset defaults", originals());
+    public SafeConfig.Outcome resetDefaults() {
+        return SafeConfig.applyAll("Reset defaults", originals());
     }
 
-    public synchronized String applyProfile(ProfileCodec.Profile profile) {
-        return applyMap("Profile " + profile.name, profile.values);
+    public SafeConfig.Outcome applyProfile(ProfileCodec.Profile profile) {
+        ProfileCodec.validateName(profile.name);
+        return SafeConfig.applyAll("Profile " + profile.name, profile.values);
     }
 
-    private String applyMap(String label, Map<String, String> values) {
-        int ok = 0;
-        int fail = 0;
-        for (Map.Entry<String, String> e : values.entrySet()) {
-            if (!Sysfs.writablePath(e.getKey())) {
-                fail++;
-                continue;
-            }
-            SafeConfig.Outcome o = SafeConfig.apply(label, e.getKey(), e.getValue(), ValueCheck::validateSafeValue);
-            if (o.ok) {
-                ok++;
-            } else {
-                fail++;
-            }
-        }
-        return label + ": " + ok + " applied, " + fail + " failed";
-    }
-
-    public synchronized String backupNow() {
-        LinkedHashMap<String, String> snapshot = new LinkedHashMap<>();
-        for (String path : originals().keySet()) {
-            String v = Sysfs.read(path);
-            if (v != null) {
+    public String backupNow() {
+        synchronized (SafeConfig.class) {
+            LinkedHashMap<String, String> original = originals();
+            LinkedHashMap<String, String> snapshot = new LinkedHashMap<>();
+            for (String path : original.keySet()) {
+                String v = SafeConfig.currentValue(path);
+                if (v == null || SafeConfig.rejection(path, v) != null) {
+                    throw new IllegalStateException("Cannot capture restorable value: " + path);
+                }
                 snapshot.put(path, v);
             }
+            try {
+                JSONObject root = new JSONObject(ProfileCodec.encodeProfiles(all()));
+                root.put("time", System.currentTimeMillis());
+                root.put("values", new JSONObject(snapshot));
+                root.put("originals", new JSONObject(original));
+                File f = new File(backupDir, "vkm-backup-" + System.currentTimeMillis() + ".json");
+                writeText(f, root.toString());
+                return f.getAbsolutePath();
+            } catch (Exception e) {
+                throw new IllegalStateException("Backup failed", e);
+            }
         }
-        JSONObject root = new JSONObject();
-        try {
-            root.put("time", System.currentTimeMillis());
-            JSONObject encoded = new JSONObject(ProfileCodec.encodeProfiles(all()));
-            root.put("profiles", encoded.optJSONArray("profiles"));
-            root.put("values", new JSONObject(snapshot));
-            root.put("originals", new JSONObject(originals()));
-        } catch (Exception ignored) {
-        }
-        String name = "vkm-backup-" + System.currentTimeMillis() + ".json";
-        File f = new File(backupDir, name);
-        writeText(f, root.toString());
-        return f.getAbsolutePath();
     }
 
     public synchronized List<String> backups() {
@@ -139,7 +136,7 @@ public final class Profiles {
         String[] arr = backupDir.list();
         if (arr != null) {
             for (String n : arr) {
-                if (n.endsWith(".json")) {
+                if (n.matches("vkm-backup-[A-Za-z0-9-]+\\.json") && new File(backupDir, n).isFile()) {
                     names.add(n);
                 }
             }
@@ -148,37 +145,24 @@ public final class Profiles {
         return names;
     }
 
-    public synchronized String restoreBackup(String name) {
+    public SafeConfig.Outcome restoreBackup(String name) {
+        if (name == null || !name.matches("vkm-backup-[A-Za-z0-9-]+\\.json")) {
+            throw new IllegalArgumentException("Invalid backup filename");
+        }
         File f = new File(backupDir, name);
         String text = readFile(f);
         if (text == null) {
-            return "Backup not readable";
+            throw new IllegalStateException("Backup not readable");
         }
         try {
-            JSONObject root = new JSONObject(text);
-            JSONObject values = root.optJSONObject("values");
-            JSONObject originals = root.optJSONObject("originals");
-            if (originals != null) {
-                LinkedHashMap<String, String> map = new LinkedHashMap<>();
-                java.util.Iterator<String> it = originals.keys();
-                while (it.hasNext()) {
-                    String k = it.next();
-                    map.put(k, originals.optString(k));
-                }
-                writeText(originalsFile, ProfileCodec.encodeMap(map));
-            }
-            if (values == null) {
-                return "Backup has no values";
-            }
-            LinkedHashMap<String, String> map = new LinkedHashMap<>();
-            java.util.Iterator<String> it = values.keys();
-            while (it.hasNext()) {
-                String k = it.next();
-                map.put(k, values.optString(k));
-            }
-            return applyMap("Restore " + name, map);
+            JSONObject root = ProfileCodec.object(text);
+            LinkedHashMap<String, String> values = ProfileCodec.decodeMap(root.getJSONObject("values").toString());
+            ProfileCodec.decodeMap(root.getJSONObject("originals").toString());
+            ProfileCodec.decodeProfiles(root.toString());
+            // Archived profiles are reference data; restore never replaces local profiles or originals.
+            return SafeConfig.applyAll("Restore " + name, values);
         } catch (Exception e) {
-            return "Backup parse failed";
+            throw new IllegalArgumentException("Invalid backup; no values restored", e);
         }
     }
 
@@ -186,10 +170,35 @@ public final class Profiles {
         return backupDir;
     }
 
-    private static void writeText(File f, String text) {
-        try (FileOutputStream out = new FileOutputStream(f, false)) {
-            out.write(text.getBytes(StandardCharsets.UTF_8));
-        } catch (Exception ignored) {
+    static void writeText(File f, String text) {
+        File pending = null;
+        try {
+            pending = File.createTempFile(f.getName(), ".pending", f.getParentFile());
+            try (FileOutputStream out = new FileOutputStream(pending)) {
+                out.write(text.getBytes(StandardCharsets.UTF_8));
+                out.getFD().sync();
+            }
+            Files.move(pending.toPath(), f.toPath(), StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING);
+            // Android's NIO provider may reject opening a directory as a channel.
+            if ("Dalvik".equals(System.getProperty("java.vm.name"))) {
+                FileDescriptor dir = Os.open(f.getParent(), OsConstants.O_RDONLY | OsConstants.O_DIRECTORY, 0);
+                try {
+                    Os.fsync(dir);
+                } finally {
+                    Os.close(dir);
+                }
+            } else {
+                try (FileChannel dir = FileChannel.open(f.getParentFile().toPath(), StandardOpenOption.READ)) {
+                    dir.force(true);
+                }
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("Cannot save " + f.getName(), e);
+        } finally {
+            if (pending != null) {
+                pending.delete();
+            }
         }
     }
 
@@ -197,11 +206,19 @@ public final class Profiles {
         if (f == null || !f.exists()) {
             return null;
         }
-        try {
-            byte[] data = java.nio.file.Files.readAllBytes(f.toPath());
-            return new String(data, StandardCharsets.UTF_8);
+        try (FileInputStream in = new FileInputStream(f)) {
+            byte[] data = new byte[1024 * 1024 + 1];
+            int used = 0;
+            int n;
+            while (used < data.length && (n = in.read(data, used, data.length - used)) != -1) {
+                used += n;
+            }
+            if (used == data.length) {
+                throw new IllegalArgumentException("Saved data exceeds 1 MiB");
+            }
+            return new String(data, 0, used, StandardCharsets.UTF_8);
         } catch (Exception e) {
-            return null;
+            throw new IllegalStateException("Cannot read " + f.getName() + "; saved data left unchanged", e);
         }
     }
 }

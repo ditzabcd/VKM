@@ -19,8 +19,22 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    signingConfigs {
+        val keyFile = System.getenv("VKM_KEYSTORE")
+        if (!keyFile.isNullOrEmpty()) {
+            create("release") {
+                storeFile = file(keyFile)
+                storeType = "PKCS12"
+                storePassword = System.getenv("VKM_STORE_PASSWORD")
+                keyAlias = "vkm-release"
+                keyPassword = System.getenv("VKM_STORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             // AGP 9.3+ unified optimization DSL: R8 code + resource shrinking.
             optimization {
                 enable = true

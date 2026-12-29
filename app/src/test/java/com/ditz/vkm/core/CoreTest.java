@@ -1,10 +1,14 @@
 package com.ditz.vkm.core;
 
 import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
@@ -14,9 +18,17 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public class CoreTest {
+    @Rule public TemporaryFolder temp = new TemporaryFolder();
+
+    @Before
+    public void setUp() {
+        Profiles.initForTest(temp.getRoot());
+    }
+
     @After
     public void tearDown() {
         SafeConfig.setBackend(null);
+        Profiles.resetForTest();
     }
 
     @Test
@@ -48,53 +60,104 @@ public class CoreTest {
 
     @Test
     public void safeConfigAppliesAndVerifies() {
-        final Map<String, String> store = new HashMap<>();
-        store.put("/sys/test/value", "old");
-        SafeConfig.setBackend(new SafeConfig.Backend() {
-            @Override
-            public String read(String path) {
-                return store.get(path);
-            }
-
-            @Override
-            public boolean write(String path, String value) {
-                store.put(path, value);
-                return true;
-            }
-        });
-        SafeConfig.Outcome out = SafeConfig.apply("test", "/sys/test/value", "new", null);
+        TestIo io = new TestIo();
+        SafeConfig.setBackend(io);
+        SafeConfig.Outcome out = SafeConfig.apply("test", TestIo.SWAP, "60", null);
         assertTrue(out.ok);
-        assertEquals("old", out.oldValue);
-        assertEquals("new", store.get("/sys/test/value"));
-        assertFalse(SafeConfig.apply("test", "/sys/test/value", "bad;value", null).ok);
+        assertEquals("45", out.oldValue);
+        assertEquals("60", io.read(TestIo.SWAP));
+        assertFalse(SafeConfig.apply("test", TestIo.SWAP, "bad;value", null).ok);
         assertFalse(SafeConfig.apply("test", "/sys/missing", "1", null).ok);
         assertFalse(SafeConfig.apply("test", "/proc/version", "1", null).ok);
     }
 
     @Test
     public void safeConfigRollsBackWhenReadBackMismatches() {
-        final Map<String, String> store = new HashMap<>();
-        store.put("/sys/test/reject", "10");
-        SafeConfig.setBackend(new SafeConfig.Backend() {
-            @Override
-            public String read(String path) {
-                return store.get(path);
-            }
-
+        TestIo io = new TestIo() {
             @Override
             public boolean write(String path, String value) {
                 if ("99".equals(value)) {
-                    // Simulate a driver that accepts the write but rejects the value.
                     return true;
                 }
-                store.put(path, value);
-                return true;
+                return super.write(path, value);
             }
-        });
-        SafeConfig.Outcome out = SafeConfig.apply("test", "/sys/test/reject", "99", null);
+        };
+        SafeConfig.setBackend(io);
+        SafeConfig.Outcome out = SafeConfig.apply("test", TestIo.SWAP, "99", null);
         assertFalse(out.ok);
         assertTrue(out.message.contains("rolled back"));
-        assertEquals("10", store.get("/sys/test/reject"));
+        assertEquals("45", io.read(TestIo.SWAP));
+    }
+
+    @Test
+    public void noWritesWithoutOriginalValueStorage() {
+        TestIo io = new TestIo();
+        SafeConfig.setBackend(io);
+        Profiles.resetForTest();
+        SafeConfig.Outcome out = SafeConfig.apply("test", TestIo.SWAP, "60", null);
+        assertFalse(out.ok);
+        assertTrue(out.message.contains("Original-value storage unavailable"));
+        assertTrue(io.writes.isEmpty());
+    }
+
+    @Test
+    public void noWritesWithoutValidatedContractOrWritableInterface() {
+        TestIo io = new TestIo() {
+            @Override public boolean canWrite(String path) { return false; }
+        };
+        io.values.put("/sys/kernel/unknown", "1");
+        SafeConfig.setBackend(io);
+        assertTrue(SafeConfig.apply("test", "/sys/kernel/unknown", "0", null).message
+                .contains("No validated write contract; read-only"));
+        assertFalse(SafeConfig.apply("test", TestIo.SWAP, "60", null).ok);
+        assertTrue(io.writes.isEmpty());
+    }
+
+    @Test
+    public void batchRaisesMaximumBeforeMinimumAndSavesOriginals() {
+        TestIo io = new TestIo();
+        SafeConfig.setBackend(io);
+        LinkedHashMap<String, String> values = new LinkedHashMap<>();
+        values.put(TestIo.CPU + "scaling_min_freq", "1500");
+        values.put(TestIo.CPU + "scaling_max_freq", "2000");
+        assertTrue(SafeConfig.applyAll("test", values).ok);
+        assertEquals(Arrays.asList(TestIo.CPU + "scaling_max_freq=2000",
+                TestIo.CPU + "scaling_min_freq=1500"), io.writes);
+        assertEquals("500", Profiles.get().originals().get(TestIo.CPU + "scaling_min_freq"));
+        assertEquals("1000", Profiles.get().originals().get(TestIo.CPU + "scaling_max_freq"));
+    }
+
+    @Test
+    public void batchFailureRestoresEveryAttemptedValue() {
+        TestIo io = new TestIo() {
+            @Override public boolean write(String path, String value) {
+                if (path.equals(DIRTY) && value.equals("20")) return false;
+                return super.write(path, value);
+            }
+        };
+        SafeConfig.setBackend(io);
+        LinkedHashMap<String, String> values = new LinkedHashMap<>();
+        values.put(TestIo.SWAP, "60");
+        values.put(TestIo.DIRTY, "20");
+        SafeConfig.Outcome out = SafeConfig.applyAll("test", values);
+        assertFalse(out.ok);
+        assertTrue(out.message.contains("rolled back"));
+        assertEquals("45", io.read(TestIo.SWAP));
+        assertEquals("15", io.read(TestIo.DIRTY));
+    }
+
+    @Test
+    public void failedRollbackIsExplicit() {
+        TestIo io = new TestIo() {
+            @Override public boolean write(String path, String value) {
+                super.write(path, "99");
+                return false;
+            }
+        };
+        SafeConfig.setBackend(io);
+        SafeConfig.Outcome out = SafeConfig.apply("test", TestIo.SWAP, "60", null);
+        assertFalse(out.ok);
+        assertTrue(out.message.contains("ROLLBACK UNVERIFIED"));
     }
 
     @Test
@@ -112,6 +175,7 @@ public class CoreTest {
         map.put("/proc/sys/vm/swappiness", "100");
         String mapJson = ProfileCodec.encodeMap(map);
         assertEquals("100", ProfileCodec.decodeMap(mapJson).get("/proc/sys/vm/swappiness"));
-        assertTrue(ProfileCodec.decodeProfiles("not-json").isEmpty());
+        org.junit.Assert.assertThrows(IllegalArgumentException.class,
+                () -> ProfileCodec.decodeProfiles("not-json"));
     }
 }

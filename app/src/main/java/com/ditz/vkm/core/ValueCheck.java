@@ -43,12 +43,28 @@ public final class ValueCheck {
         if (a == null || b == null) {
             return false;
         }
-        if (a.trim().equals(b.trim())) {
+        a = selectedValue(a);
+        b = selectedValue(b);
+        if (a == null || b == null) {
+            return false;
+        }
+        if (a.equals(b)) {
             return true;
         }
         Long la = parseLong(a);
         Long lb = parseLong(b);
         return la != null && la.equals(lb);
+    }
+
+    public static String selectedValue(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String value = raw.trim();
+        if (value.matches("(?:[A-Za-z0-9_.:+%-]+\\s+)*\\[[A-Za-z0-9_.:+%-]+\\](?:\\s+[A-Za-z0-9_.:+%-]+)*")) {
+            return value.substring(value.indexOf('[') + 1, value.indexOf(']'));
+        }
+        return safeValue(value) && !value.matches(".*\\s.*") ? value : null;
     }
 
     public static String validateIntRange(String v, long min, long max) {

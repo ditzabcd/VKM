@@ -13,6 +13,7 @@ import java.util.Map;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertThrows;
 
 public class ProfilesTest {
     private File dir;
@@ -22,8 +23,8 @@ public class ProfilesTest {
     public void setUp() throws Exception {
         dir = Files.createTempDirectory("vkm-profiles").toFile();
         Profiles.initForTest(dir);
-        store.put("/sys/test/a", "1");
-        store.put("/sys/test/b", "2");
+        store.put(TestIo.SWAP, "1");
+        store.put(TestIo.DIRTY, "2");
         SafeConfig.setBackend(new SafeConfig.Backend() {
             @Override
             public String read(String path) {
@@ -35,6 +36,8 @@ public class ProfilesTest {
                 store.put(path, value);
                 return true;
             }
+
+            public boolean canWrite(String path) { return store.containsKey(path); }
         });
     }
 
@@ -48,16 +51,16 @@ public class ProfilesTest {
     @Test
     public void saveListAndDeleteProfiles() {
         ProfileCodec.Profile p = new ProfileCodec.Profile("Daily");
-        p.values.put("/sys/test/a", "1");
+        p.values.put(TestIo.SWAP, "1");
         Profiles.get().save(p);
         assertEquals(1, Profiles.get().all().size());
         assertEquals("Daily", Profiles.get().all().get(0).name);
 
         ProfileCodec.Profile replacement = new ProfileCodec.Profile("Daily");
-        replacement.values.put("/sys/test/a", "9");
+        replacement.values.put(TestIo.SWAP, "9");
         Profiles.get().save(replacement);
         assertEquals(1, Profiles.get().all().size());
-        assertEquals("9", Profiles.get().all().get(0).values.get("/sys/test/a"));
+        assertEquals("9", Profiles.get().all().get(0).values.get(TestIo.SWAP));
 
         Profiles.get().delete("Daily");
         assertTrue(Profiles.get().all().isEmpty());
@@ -66,36 +69,58 @@ public class ProfilesTest {
     @Test
     public void applyProfileCapturesOriginalAndResetRestoresDefault() {
         ProfileCodec.Profile p = new ProfileCodec.Profile("Perf");
-        p.values.put("/sys/test/a", "10");
-        String summary = Profiles.get().applyProfile(p);
-        assertTrue(summary.endsWith("1 applied, 0 failed"));
-        assertEquals("10", store.get("/sys/test/a"));
-        assertEquals("1", Profiles.get().originals().get("/sys/test/a"));
+        p.values.put(TestIo.SWAP, "10");
+        assertTrue(Profiles.get().applyProfile(p).ok);
+        assertEquals("10", store.get(TestIo.SWAP));
+        assertEquals("1", Profiles.get().originals().get(TestIo.SWAP));
 
-        String reset = Profiles.get().resetDefaults();
-        assertTrue(reset.endsWith("1 applied, 0 failed"));
-        assertEquals("1", store.get("/sys/test/a"));
+        assertTrue(Profiles.get().resetDefaults().ok);
+        assertEquals("1", store.get(TestIo.SWAP));
     }
 
     @Test
     public void applyProfileRejectsReadOnlyPaths() {
         ProfileCodec.Profile p = new ProfileCodec.Profile("Bad");
         p.values.put("/proc/version", "x");
-        String summary = Profiles.get().applyProfile(p);
-        assertTrue(summary.endsWith("0 applied, 1 failed"));
+        assertFalse(Profiles.get().applyProfile(p).ok);
         assertFalse(Profiles.get().originals().containsKey("/proc/version"));
     }
 
     @Test
-    public void restoreBackupAppliesValuesAndOriginals() throws Exception {
+    public void restoreBackupAppliesValuesButPreservesLocalOriginalsAndProfiles() throws Exception {
+        ProfileCodec.Profile p = new ProfileCodec.Profile("Local");
+        p.values.put(TestIo.SWAP, "3");
+        Profiles.get().save(p);
+        assertTrue(Profiles.get().applyProfile(p).ok);
         File backup = new File(Profiles.get().backupDir(), "vkm-backup-test.json");
-        String json = "{\"time\":1,\"values\":{\"/sys/test/a\":\"7\"},\"originals\":{\"/sys/test/a\":\"0\"}}";
+        String json = "{\"profiles\":[],\"time\":1,\"values\":{\"/proc/sys/vm/swappiness\":\"7\"},"
+                + "\"originals\":{\"/proc/sys/vm/swappiness\":\"0\"}}";
         Files.write(backup.toPath(), json.getBytes(StandardCharsets.UTF_8));
         assertEquals(1, Profiles.get().backups().size());
-        String summary = Profiles.get().restoreBackup(backup.getName());
-        assertTrue(summary.endsWith("1 applied, 0 failed"));
-        assertEquals("7", store.get("/sys/test/a"));
-        assertEquals("0", Profiles.get().originals().get("/sys/test/a"));
+        assertTrue(Profiles.get().restoreBackup(backup.getName()).ok);
+        assertEquals("7", store.get(TestIo.SWAP));
+        assertEquals("1", Profiles.get().originals().get(TestIo.SWAP));
+        assertEquals("Local", Profiles.get().all().get(0).name);
+    }
+
+    @Test
+    public void malformedSavedProfilesAreNotOverwritten() throws Exception {
+        File profiles = new File(dir, "profiles.json");
+        String broken = "{\"profiles\":[";
+        Files.write(profiles.toPath(), broken.getBytes(StandardCharsets.UTF_8));
+        assertThrows(IllegalArgumentException.class,
+                () -> Profiles.get().save(new ProfileCodec.Profile("New")));
+        assertEquals(broken, new String(Files.readAllBytes(profiles.toPath()), StandardCharsets.UTF_8));
+    }
+
+    @Test
+    public void malformedBackupNeverChangesCurrentValues() throws Exception {
+        File backup = new File(Profiles.get().backupDir(), "vkm-backup-invalid.json");
+        String json = "{\"profiles\":[],\"values\":{\"/proc/sys/vm/swappiness\":\"7\"},\"originals\":[]}";
+        Files.write(backup.toPath(), json.getBytes(StandardCharsets.UTF_8));
+        assertThrows(IllegalArgumentException.class, () -> Profiles.get().restoreBackup(backup.getName()));
+        assertEquals("1", store.get(TestIo.SWAP));
+        assertTrue(Profiles.get().originals().isEmpty());
     }
 
     private static void deleteTree(File f) {
