@@ -182,7 +182,8 @@ public final class Profiles {
                     StandardCopyOption.REPLACE_EXISTING);
             // Android's NIO provider may reject opening a directory as a channel.
             if ("Dalvik".equals(System.getProperty("java.vm.name"))) {
-                FileDescriptor dir = Os.open(f.getParent(), OsConstants.O_RDONLY | OsConstants.O_DIRECTORY, 0);
+                // O_DIRECTORY is not in android.system.OsConstants; a plain read-only dir fd fsyncs fine.
+                FileDescriptor dir = Os.open(f.getParent(), OsConstants.O_RDONLY, 0);
                 try {
                     Os.fsync(dir);
                 } finally {
