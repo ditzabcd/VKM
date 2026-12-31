@@ -47,6 +47,15 @@ write verification and rollback remain in SafeConfig.
 
 ## Validation state
 
-Build, unit tests and lint run through GitHub Actions. Final run details will be
-recorded after completion. No runtime device test or cross-kernel compatibility
-percentage has been established. No boot-time apply or background service added.
+GitHub Actions run `53023116060`, source commit `59d7096`, passed compile, all
+29 unit tests, lint (zero errors, 27 warnings), debug/release assembly and APK
+validation. Artifacts and reports are saved under
+`out/vkm-2.1-ci-53023116060/`; both downloaded APK ZIP integrity checks passed.
+
+- Debug APK SHA-256: `b8f1faf53c96bdd6656f876737bf77c0f7fe6e55cb84e634aee939d3aa4c4aff`.
+- Unsigned release SHA-256: `9841855f44ca9aba1b7cd001b74b3bc68e808c7f16d516434901155eefc7398d`.
+
+The first run stopped on API-27-only navigation bar theme attributes; the final
+commit uses AndroidX compatibility handling and preserves Android 8.0 support.
+No runtime device test or cross-kernel compatibility percentage has been
+established. No boot-time apply or background service added.
