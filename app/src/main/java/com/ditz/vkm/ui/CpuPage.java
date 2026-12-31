@@ -20,6 +20,7 @@ public final class CpuPage extends BasePage {
     protected void build(LinearLayout root) {
         Context c = requireContext();
         Hardware h = Hardware.get();
+        Ui.header(root, "Processor", "Live clocks, cluster limits and CPU governors.");
         if (h.cpu.clusters.isEmpty()) {
             section(root, "CPU");
             LinearLayout box = card(root);

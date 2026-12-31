@@ -9,6 +9,10 @@ import android.widget.LinearLayout;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.ditz.vkm.core.Prefs;
 import com.ditz.vkm.core.RootShell;
@@ -31,6 +35,7 @@ public final class MainActivity extends AppCompatActivity implements MoreFragmen
     private boolean authorized;
     private boolean gateBusy;
     private boolean gateReady;
+    private Bundle pageState;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -41,10 +46,21 @@ public final class MainActivity extends AppCompatActivity implements MoreFragmen
         }
         // Re-authorize before restoring any hardware page after process recreation.
         super.onCreate(null);
+        pageState = savedInstanceState;
         setContentView(R.layout.activity_main);
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main_root), (view, windowInsets) -> {
+            Insets bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.displayCutout());
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return WindowInsetsCompat.CONSUMED;
+        });
         toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
         nav = findViewById(R.id.nav);
+        nav.setOnItemReselectedListener(item -> {
+            if (subpage && item.getItemId() == R.id.nav_more) showMore();
+        });
 
         if (getSupportActionBar() != null) {
             getSupportActionBar().setTitle("VKM");
@@ -151,7 +167,35 @@ public final class MainActivity extends AppCompatActivity implements MoreFragmen
         authorized = true;
         ((FrameLayout) findViewById(R.id.content)).removeAllViews();
         nav.setVisibility(View.VISIBLE);
-        showFragment(new OverviewPage(), "VKM", false);
+        int selected = pageState == null ? R.id.nav_overview : pageState.getInt("tab", R.id.nav_overview);
+        nav.getMenu().findItem(selected).setChecked(true);
+        String key = pageState == null ? null : pageState.getString("page_key");
+        Fragment page = key != null ? PageFragment.newInstance(key)
+                : selected == R.id.nav_cpu ? new CpuPage()
+                : selected == R.id.nav_gpu ? new GpuPage()
+                : selected == R.id.nav_more ? new MoreFragment() : new OverviewPage();
+        if (pageState != null) page.setInitialSavedState(pageState.getParcelable("fragment_state"));
+        String title = pageState == null ? "VKM" : pageState.getString("page_title", "VKM");
+        pageState = null;
+        showFragment(page, title, key != null);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        if (!authorized) {
+            if (pageState != null) state.putAll(pageState);
+            return;
+        }
+        state.putInt("tab", nav.getSelectedItemId());
+        state.putString("page_title", toolbar.getTitle().toString());
+        Fragment page = getSupportFragmentManager().findFragmentById(R.id.content);
+        if (page != null && page.isAdded()) {
+            state.putParcelable("fragment_state", getSupportFragmentManager().saveFragmentInstanceState(page));
+            if (page instanceof PageFragment && page.getArguments() != null) {
+                state.putString("page_key", page.getArguments().getString("key"));
+            }
+        }
     }
 
     private void showMore() {

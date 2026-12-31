@@ -1,6 +1,7 @@
 package com.ditz.vkm.core;
 
 import java.util.List;
+import java.util.TreeSet;
 import java.util.regex.Pattern;
 
 /** Validation helpers for values written to kernel interfaces. */
@@ -94,5 +95,30 @@ public final class ValueCheck {
             return "Unsafe value";
         }
         return null;
+    }
+
+    /** Driver tables only: never infer writable frequencies from the current clock. */
+    public static long[] frequencyTable(String available, String timeInState) {
+        TreeSet<Long> values = new TreeSet<>();
+        if (available != null) {
+            for (String token : available.trim().split("\\s+")) {
+                Long value = parseLong(token);
+                if (value != null && value > 0) values.add(value);
+            }
+        }
+        if (values.isEmpty() && timeInState != null) {
+            for (String line : timeInState.split("\\r?\\n")) {
+                String[] fields = line.trim().split("\\s+");
+                Long frequency = parseLong(fields[0]);
+                if (fields.length == 2 && frequency != null && frequency > 0
+                        && parseLong(fields[1]) != null && parseLong(fields[1]) >= 0) {
+                    values.add(frequency);
+                }
+            }
+        }
+        long[] result = new long[values.size()];
+        int index = 0;
+        for (long value : values) result[index++] = value;
+        return result;
     }
 }

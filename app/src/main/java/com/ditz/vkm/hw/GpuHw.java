@@ -1,6 +1,7 @@
 package com.ditz.vkm.hw;
 
 import com.ditz.vkm.core.Sysfs;
+import com.ditz.vkm.core.ValueCheck;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,6 +22,7 @@ public final class GpuHw {
     public String utilPath;
     public boolean devfreqHz;
     public long[] freqsKhz = new long[0];
+    private long[] controlFreqs = new long[0];
     public String[] governors = new String[0];
     public final String statusPath = "/proc/gpufreqv2/gpufreq_status";
     public final String gedCurPath = "/sys/kernel/ged/hal/current_freqency";
@@ -44,21 +46,17 @@ public final class GpuHw {
     }
 
     public boolean canWriteFreq() {
-        return (minPath != null || maxPath != null) && freqsKhz.length > 0;
+        return (minPath != null || maxPath != null) && controlFreqs.length > 0;
     }
 
     public String[] freqValues() {
-        String[] out = new String[freqsKhz.length];
-        for (int i = 0; i < freqsKhz.length; i++) {
-            out[i] = devfreqHz ? String.valueOf(freqsKhz[i] * 1000L) : String.valueOf(freqsKhz[i]);
-        }
-        return out;
+        return CpuHw.toStrArray(controlFreqs);
     }
 
     public String[] freqLabels() {
-        String[] out = new String[freqsKhz.length];
-        for (int i = 0; i < freqsKhz.length; i++) {
-            out[i] = fmtFreq(freqsKhz[i]);
+        String[] out = new String[controlFreqs.length];
+        for (int i = 0; i < controlFreqs.length; i++) {
+            out[i] = fmtFreq(devfreqHz ? controlFreqs[i] / 1000 : heuristicKhz(controlFreqs[i]));
         }
         return out;
     }
@@ -183,10 +181,9 @@ public final class GpuHw {
                 String nm = d.get(dir + "/name");
                 g.driver = (nm == null || nm.isEmpty()) ? "Mali devfreq" : nm;
                 g.model = candidate;
-                long[] raw = ProcParsers.numbers(d.get(dir + "/available_frequencies"));
-                if (raw.length == 0) {
-                    raw = ProcParsers.firstColumnNumbers(d.get(dir + "/stats/time_in_state"));
-                }
+                long[] raw = ValueCheck.frequencyTable(d.get(dir + "/available_frequencies"),
+                        d.get(dir + "/stats/time_in_state"));
+                g.controlFreqs = raw;
                 g.freqsKhz = toKhz(raw, true);
                 g.governors = CpuHw.splitTokens(d.get(dir + "/available_governors"));
             }
@@ -214,9 +211,10 @@ public final class GpuHw {
                 g.govListPath = kd.get(kg + "/gpu_available_governor") != null ? kg + "/gpu_available_governor" : null;
                 g.freqListPath = kd.get(kg + "/gpu_freq_table") != null ? kg + "/gpu_freq_table" : null;
                 g.governors = CpuHw.splitTokens(kd.get(kg + "/gpu_available_governor"));
+                g.controlFreqs = ValueCheck.frequencyTable(kd.get(kg + "/gpu_freq_table"), null);
             }
             if (g.freqsKhz.length == 0) {
-                g.freqsKhz = toKhz(ProcParsers.numbers(kd.get(kg + "/gpu_freq_table")), false);
+                g.freqsKhz = toKhz(ValueCheck.frequencyTable(kd.get(kg + "/gpu_freq_table"), null), false);
             }
             if (g.utilPath == null) {
                 if (kd.get(kg + "/gpu_load") != null) {

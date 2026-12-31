@@ -1,6 +1,7 @@
 package com.ditz.vkm.hw;
 
 import com.ditz.vkm.core.Sysfs;
+import com.ditz.vkm.core.ValueCheck;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -69,30 +70,11 @@ public final class CpuHw {
             c.driver = nvl(byPath.get(d + "/scaling_driver"), "");
             c.governor = nvl(byPath.get(d + "/scaling_governor"), "");
             c.governors = splitTokens(byPath.get(d + "/scaling_available_governors"));
-            long[] freqs = ProcParsers.numbers(byPath.get(d + "/scaling_available_frequencies"));
-            if (freqs.length == 0) {
-                freqs = ProcParsers.firstColumnNumbers(byPath.get(d + "/stats/time_in_state"));
-            }
+            long[] freqs = ValueCheck.frequencyTable(byPath.get(d + "/scaling_available_frequencies"),
+                    byPath.get(d + "/stats/time_in_state"));
             c.curKhz = ProcParsers.parseLong(byPath.get(d + "/scaling_cur_freq"), 0);
             c.minKhz = ProcParsers.parseLong(byPath.get(d + "/scaling_min_freq"), 0);
             c.maxKhz = ProcParsers.parseLong(byPath.get(d + "/scaling_max_freq"), 0);
-            if (freqs.length == 0) {
-                List<Long> tmp = new ArrayList<>();
-                if (c.minKhz > 0) {
-                    tmp.add(c.minKhz);
-                }
-                if (c.curKhz > 0 && !tmp.contains(c.curKhz)) {
-                    tmp.add(c.curKhz);
-                }
-                if (c.maxKhz > 0 && !tmp.contains(c.maxKhz)) {
-                    tmp.add(c.maxKhz);
-                }
-                tmp.sort(Long::compareTo);
-                freqs = new long[tmp.size()];
-                for (int i = 0; i < freqs.length; i++) {
-                    freqs[i] = tmp.get(i);
-                }
-            }
             c.freqsKhz = freqs;
             if (out.scalingDriver.isEmpty()) {
                 out.scalingDriver = c.driver;

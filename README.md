@@ -6,13 +6,20 @@ writes only validated `/sys/**` and `/proc/sys/**` paths through a one-shot
 root process.
 
 - Java 17, Android SDK 36, minSdk 26, Material Design 3 Views.
-- Void Minimal Dark Material UI (AMOLED black, graphite surfaces, neutral accent)
+- Void Minimal Dark Material UI (dark slate surfaces, sky-blue accent)
   plus an optional light theme.
 - Root via KernelSU Next / KernelSU / Magisk / APatch (`su -c` probe and commands).
 - No background services, boot receivers, daemons, network permission or telemetry.
 - Safe apply: validate → read old → write → read back → verify → rollback on mismatch;
   profiles, backups, reset defaults and change history in app-private storage.
 - MediaTek GPU discovery: Mali devfreq, `/sys/kernel/gpu`, GPUFreq v2 and GED.
+
+Version 2.1 refreshes the dashboard, category cards and setting controls. Live
+updates preserve control interaction; the current page and scroll position are
+restored after activity recreation. Controls are checked against the driver's
+choices and write permissions before being enabled. Compatibility depends on
+the kernel's exposed interfaces; a universal compatibility percentage is not
+verified. See `docs/ui-refresh.md` for changes and validation.
 
 ## Pages
 

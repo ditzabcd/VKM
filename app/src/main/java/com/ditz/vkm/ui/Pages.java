@@ -222,11 +222,11 @@ public final class Pages {
             } else {
                 page.unsupported(box, "Scheduler control", "Only one scheduler exposed by the driver");
             }
-            if (d.readAheadKb > 0) {
-                String[] vals = {"64", "128", "256", "512", "1024", "2048"};
+            if (d.readAheadKb >= 0) {
+                String[] vals = {"0", "64", "128", "256", "512", "1024", "2048"};
                 page.sliderRow(box, "Read ahead control", "Writes queue/read_ahead_kb",
                         d.readAheadPath, vals, vals,
-                        v -> ValueCheck.validateIntRange(v, 1, 65536));
+                        v -> ValueCheck.validateIntRange(v, 0, 65536));
             }
         }
         page.section(root, "Filesystems");
@@ -394,18 +394,18 @@ public final class Pages {
         List<String> labels = new ArrayList<>();
         int steps = 20;
         for (int i = 0; i <= steps; i++) {
-            long raw = Math.round(h.backlightMax * (i / (double) steps));
+            long raw = Math.max(1, Math.round(h.backlightMax * (i / (double) steps)));
             String v = String.valueOf(raw);
             if (!values.contains(v)) {
                 values.add(v);
-                labels.add((i * 100 / steps) + "%");
+                labels.add(i == 0 ? "Minimum" : (i * 100 / steps) + "%");
             }
         }
         final long max = h.backlightMax;
         page.sliderRow(box, "Brightness control", "Writes backlight brightness (unverified)",
                 h.backlightBrightnessPath, values.toArray(new String[0]), labels.toArray(new String[0]),
                 v -> {
-                    String err = ValueCheck.validateIntRange(v, 0, max);
+                    String err = ValueCheck.validateIntRange(v, 1, max);
                     return err != null ? err : ValueCheck.validateOneOf(v, values);
                 });
     }

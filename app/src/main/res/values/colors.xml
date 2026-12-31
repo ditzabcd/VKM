@@ -1,26 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="void_black">#101113</color>
-    <color name="void_surface">#1A1C1F</color>
-    <color name="void_surface2">#24262B</color>
-    <color name="void_outline">#41454D</color>
-    <color name="void_text">#F4F5F7</color>
-    <color name="void_text2">#B2B6BD</color>
-    <color name="void_accent">#FF8C91</color>
-    <color name="void_ok">#8FBF9F</color>
-    <color name="void_warn">#D8B47A</color>
-    <color name="void_err">#E08A8A</color>
+    <color name="void_black">#0B0F14</color>
+    <color name="void_surface">#131922</color>
+    <color name="void_surface2">#1B2430</color>
+    <color name="void_outline">#222C3A</color>
+    <color name="void_text">#E6EDF3</color>
+    <color name="void_text2">#8B949E</color>
+    <color name="void_accent">#38BDF8</color>
+    <color name="void_ok">#34D399</color>
+    <color name="void_warn">#FBBF24</color>
+    <color name="void_err">#F87171</color>
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>
 
-    <color name="light_bg">#F5F6F8</color>
+    <color name="light_bg">#F6F8FA</color>
     <color name="light_surface">#FFFFFF</color>
-    <color name="light_surface2">#EDEFF2</color>
-    <color name="light_outline">#DCE0E6</color>
-    <color name="light_text">#111316</color>
-    <color name="light_text2">#5C636C</color>
-    <color name="light_accent">#A72D3B</color>
-    <color name="light_ok">#2E7D4F</color>
-    <color name="light_warn">#9A6B1F</color>
-    <color name="light_err">#B34444</color>
+    <color name="light_surface2">#EAEFF5</color>
+    <color name="light_outline">#D5DEE8</color>
+    <color name="light_text">#0B0F14</color>
+    <color name="light_text2">#57606A</color>
+    <color name="light_accent">#0369A1</color>
+    <color name="light_ok">#047857</color>
+    <color name="light_warn">#92400E</color>
+    <color name="light_err">#B91C1C</color>
 </resources>

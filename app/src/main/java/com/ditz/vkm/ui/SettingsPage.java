@@ -23,7 +23,7 @@ public final class SettingsPage {
 
         page.section(root, "Appearance");
         LinearLayout look = page.card(root);
-        final RowView theme = new RowView(c, "Theme", "Void Minimal Dark AMOLED or light Material 3");
+        final RowView theme = new RowView(c, "Theme", "Dark slate or light Material 3");
         theme.setStatus("LOCAL", R.attr.vkm_text2);
         boolean light = "light".equals(Prefs.theme(app));
         theme.setValue(light ? "Light" : "Dark");
@@ -78,13 +78,12 @@ public final class SettingsPage {
                 "Rescan only when hardware or kernel interfaces change");
         page.buttonRow(hw, "Rescan hardware", "Clear cached discovery so pages rebuild interfaces",
                 "Rescan", () -> {
-                    Hardware.invalidate();
-                    Toast.makeText(app, "Hardware cache cleared", Toast.LENGTH_SHORT).show();
+                    activity.recreate();
                 }, null);
 
         page.section(root, "About");
         LinearLayout about = page.card(root);
-        page.staticRow(about, "VKM", "Void Kernel Manager", "2.0.0 (13)");
+        page.staticRow(about, "VKM", "Void Kernel Manager", "2.1.0 (14)");
         page.staticRow(about, "Licence", "Free software, GPL-3.0",
                 "Derived from SmartPack Kernel Manager (GPL-3.0) and prior MKM work; see LICENSE/NOTICE");
         page.staticRow(about, "Privacy", "No network permission, no telemetry, no accounts", "Local only");

@@ -21,6 +21,7 @@ public final class PageFragment extends BasePage {
     @Override
     protected void build(LinearLayout root) {
         String key = getArguments() == null ? "" : getArguments().getString(ARG_KEY, "");
+        Ui.header(root, Pages.titleOf(key), "Device information and supported controls.");
         Pages.build(this, key, root);
     }
 }

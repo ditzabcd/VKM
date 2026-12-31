@@ -30,9 +30,12 @@ public final class OverviewPage extends BasePage {
         Hardware h = Hardware.get();
 
         LinearLayout hero = card(root);
-        TextView brand = Ui.medium(c, "VKM", 28f, R.attr.vkm_text);
+        hero.setPadding(Ui.dp(c, 20), Ui.dp(c, 24), Ui.dp(c, 20), Ui.dp(c, 12));
+        TextView brand = Ui.medium(c, "Your device, at a glance", 28f, R.attr.vkm_text);
         hero.addView(brand);
-        TextView sub = Ui.text(c, "Void Kernel Manager", 13f, R.attr.vkm_text2);
+        TextView sub = Ui.text(c, "VKM / SYSTEM OVERVIEW", 11f, R.attr.vkm_accent);
+        sub.setLetterSpacing(0.1f);
+        sub.setPadding(0, Ui.dp(c, 12), 0, Ui.dp(c, 16));
         hero.addView(sub);
         hero.addView(Ui.text(c, Build.MANUFACTURER + " " + Build.MODEL + " · Android "
                 + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")", 13f, R.attr.vkm_text));
@@ -49,7 +52,7 @@ public final class OverviewPage extends BasePage {
         SparkView cpuSpark = new SparkView(c, 48);
         live.addView(Ui.text(c, "CPU utilization history (while this page is visible)", 11.5f, R.attr.vkm_text2));
         live.addView(cpuSpark, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                Ui.dp(c, 58)));
+                Ui.dp(c, 88)));
         divider(live);
 
         List<String> lp = new ArrayList<>();
@@ -73,30 +76,37 @@ public final class OverviewPage extends BasePage {
         add(lp, h.gpu.curPath);
         String[] paths = lp.toArray(new String[0]);
 
+        LinearLayout first = new LinearLayout(c);
+        live.addView(first);
+        TextView cpuValue = metric(first, "CPU", "Processor load");
+        TextView memValue = metric(first, "MEMORY", "RAM in use");
+        LinearLayout second = new LinearLayout(c);
+        live.addView(second);
+        TextView gpuValue = metric(second, "GPU", "Graphics clock");
+        TextView batteryValue = metric(second, "BATTERY", "Charge level");
         ProcParsers.CpuTimes[] lastStat = new ProcParsers.CpuTimes[1];
-        RowView cpuRow = info(live, "CPU utilization", "Computed from /proc/stat deltas", m -> {
+        bind(m -> {
             ProcParsers.CpuTimes cur = ProcParsers.parseStat(m.get("/proc/stat"));
             int util = ProcParsers.cpuUtil(lastStat[0], cur);
             lastStat[0] = cur;
             if (util >= 0) {
                 cpuSpark.push(util);
-                return util + " %";
             }
-            return "—";
+            Ui.updateText(cpuValue, util >= 0 ? util + "%" : "—");
+            MemHw.applyMeminfo(h.mem, m.get("/proc/meminfo"));
+            Ui.updateText(memValue, h.mem.totalKb > 0
+                    ? MemHw.percent(MemHw.usedKb(h.mem), h.mem.totalKb) + "%" : "—");
+            long clock = h.gpu.curKhz(m);
+            Ui.updateText(gpuValue, clock > 0 ? GpuHw.fmtFreq(clock) : "—");
+            String capacity = m.get(h.battery.capPath);
+            Ui.updateText(batteryValue, capacity == null ? "—" : capacity.trim() + "%");
         }, paths);
-        cpuRow.setStatus("LIVE", R.attr.vkm_ok);
 
         RowView gpuUtil = info(live, "GPU utilization", "Driver utilization node when exposed", m -> {
             int u = h.gpu.utilPercent(m);
             return u >= 0 ? u + " %" : "—";
         }, paths);
         gpuUtil.setStatus("LIVE", R.attr.vkm_ok);
-
-        RowView gpuFreq = info(live, "GPU clock", "Real driver clock when available", m -> {
-            long k = h.gpu.curKhz(m);
-            return k > 0 ? GpuHw.fmtFreq(k) : "—";
-        }, paths);
-        gpuFreq.setStatus("LIVE", R.attr.vkm_ok);
 
         RowView mem = info(live, "Memory", "Used (total - available) / total", m -> {
             MemHw.applyMeminfo(h.mem, m.get("/proc/meminfo"));
@@ -144,5 +154,26 @@ public final class OverviewPage extends BasePage {
         if (p != null && !list.contains(p)) {
             list.add(p);
         }
+    }
+
+    private TextView metric(LinearLayout row, String label, String detail) {
+        Context c = requireContext();
+        LinearLayout cell = new LinearLayout(c);
+        cell.setOrientation(LinearLayout.VERTICAL);
+        cell.setPadding(Ui.dp(c, 14), Ui.dp(c, 16), Ui.dp(c, 14), Ui.dp(c, 16));
+        cell.setBackground(Ui.pill(c, android.graphics.Color.TRANSPARENT,
+                Ui.color(c, R.attr.vkm_surface2)));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lp.setMargins(Ui.dp(c, 4), Ui.dp(c, 8), Ui.dp(c, 4), 0);
+        row.addView(cell, lp);
+        TextView title = Ui.medium(c, label, 11, R.attr.vkm_accent);
+        title.setLetterSpacing(0.08f);
+        cell.addView(title);
+        TextView value = Ui.medium(c, "—", 25, R.attr.vkm_text);
+        value.setFontFeatureSettings("tnum");
+        value.setPadding(0, Ui.dp(c, 8), 0, Ui.dp(c, 6));
+        cell.addView(value);
+        cell.addView(Ui.text(c, detail, 11, R.attr.vkm_text2));
+        return value;
     }
 }

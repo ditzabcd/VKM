@@ -16,7 +16,7 @@ public final class StorageHw {
         public final String readAheadPath;
         public String scheduler = "";
         public String[] schedulers = new String[0];
-        public int readAheadKb;
+        public int readAheadKb = -1;
         public int nrRequests;
         public boolean rotational;
         public long sizeBytes;
@@ -59,7 +59,7 @@ public final class StorageHw {
         for (Dev d : found) {
             long sectors = ProcParsers.parseLong(data.get(d.base + "/size"), 0);
             d.sizeBytes = sectors * 512L;
-            d.readAheadKb = (int) ProcParsers.parseLong(data.get(d.base + "/queue/read_ahead_kb"), 0);
+            d.readAheadKb = (int) ProcParsers.parseLong(data.get(d.base + "/queue/read_ahead_kb"), -1);
             d.nrRequests = (int) ProcParsers.parseLong(data.get(d.base + "/queue/nr_requests"), 0);
             d.rotational = "1".equals(String.valueOf(ProcParsers.parseLong(data.get(d.base + "/queue/rotational"), 0)));
             String raw = data.get(d.base + "/queue/scheduler");

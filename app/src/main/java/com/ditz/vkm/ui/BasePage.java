@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Collections;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -49,6 +50,7 @@ public abstract class BasePage extends Fragment {
     }
 
     protected LinearLayout root;
+    private ScrollView scroll;
     private final List<Binding> bindings = new ArrayList<>();
     private final List<String> extraPaths = new ArrayList<>();
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -72,12 +74,15 @@ public abstract class BasePage extends Fragment {
                              @Nullable Bundle savedInstanceState) {
         Context c = requireContext();
         ScrollView sv = new ScrollView(c);
+        scroll = sv;
         sv.setFillViewport(true);
         sv.setBackgroundColor(Ui.color(c, R.attr.vkm_bg));
         sv.setClipToPadding(false);
         sv.setPadding(0, 0, 0, Ui.dp(c, 24));
         root = new LinearLayout(c);
         root.setOrientation(LinearLayout.VERTICAL);
+        // Keep refreshed selectable text from taking initial focus and scrolling the page.
+        root.setFocusableInTouchMode(true);
         root.setPadding(Ui.dp(c, 16), Ui.dp(c, 4), Ui.dp(c, 16), Ui.dp(c, 8));
         sv.addView(root, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -88,12 +93,20 @@ public abstract class BasePage extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         build(root);
+        if (savedInstanceState != null && scroll != null) {
+            int y = savedInstanceState.getInt("scroll_y", 0);
+            ScrollView expected = scroll;
+            expected.post(() -> { if (scroll == expected) expected.scrollTo(0, y); });
+        }
     }
 
     protected abstract void build(LinearLayout root);
 
     protected void section(LinearLayout parent, String title) {
-        android.widget.TextView t = Ui.medium(requireContext(), title, 15, R.attr.vkm_text);
+        android.widget.TextView t = Ui.medium(requireContext(), title, 12, R.attr.vkm_accent);
+        t.setAllCaps(true);
+        t.setLetterSpacing(0.08f);
+        androidx.core.view.ViewCompat.setAccessibilityHeading(t, true);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = Ui.dp(requireContext(), 18);
@@ -108,12 +121,12 @@ public abstract class BasePage extends Fragment {
         com.google.android.material.card.MaterialCardView cv = Ui.card(c);
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
-        clp.topMargin = Ui.dp(c, 6);
-        clp.bottomMargin = Ui.dp(c, 6);
+        clp.topMargin = Ui.dp(c, 8);
+        clp.bottomMargin = Ui.dp(c, 8);
         parent.addView(cv, clp);
         LinearLayout inner = new LinearLayout(c);
         inner.setOrientation(LinearLayout.VERTICAL);
-        inner.setPadding(Ui.dp(c, 16), Ui.dp(c, 8), Ui.dp(c, 16), Ui.dp(c, 10));
+        inner.setPadding(Ui.dp(c, 18), Ui.dp(c, 4), Ui.dp(c, 18), Ui.dp(c, 4));
         cv.addView(inner);
         return inner;
     }
@@ -148,7 +161,6 @@ public abstract class BasePage extends Fragment {
     protected RowView info(LinearLayout parent, String title, String desc,
                            Function<Map<String, String>, String> fmt, String... paths) {
         RowView row = new RowView(requireContext(), title, desc);
-        row.setStatus("READ-ONLY", R.attr.vkm_text2);
         parent.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
         bind(m -> row.setValue(fmt.apply(m)), paths);
@@ -157,7 +169,6 @@ public abstract class BasePage extends Fragment {
 
     protected RowView staticRow(LinearLayout parent, String title, String desc, String value) {
         RowView row = new RowView(requireContext(), title, desc);
-        row.setStatus("READ-ONLY", R.attr.vkm_text2);
         row.setValue(value == null || value.trim().isEmpty() ? "—" : value);
         parent.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -182,6 +193,7 @@ public abstract class BasePage extends Fragment {
             row.setSwitch("1".equals(raw != null ? raw.trim() : ""));
             row.setValue(raw == null ? "—" : raw.trim());
         }, path);
+        checkControl(row, path);
         return row;
     }
 
@@ -199,10 +211,12 @@ public abstract class BasePage extends Fragment {
         bind(m -> {
             String raw = m.get(path);
             if (raw != null) {
-                row.setDropdown(raw.trim());
+                String selected = ValueCheck.selectedValue(raw);
+                row.setDropdown(selected == null ? raw.trim() : selected);
                 row.setValue(raw.trim());
             }
         }, path);
+        checkControl(row, path);
         return row;
     }
 
@@ -228,6 +242,7 @@ public abstract class BasePage extends Fragment {
             }
             row.setValue(t);
         }, path);
+        checkControl(row, path);
         return row;
     }
 
@@ -243,10 +258,28 @@ public abstract class BasePage extends Fragment {
 
     private RowView controlRow(LinearLayout parent, String title, String desc) {
         RowView row = new RowView(requireContext(), title, desc);
-        row.setStatus("UNVERIFIED", R.attr.vkm_warn);
+        row.setStatus("CHECKING", R.attr.vkm_text2);
         parent.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
         return row;
+    }
+
+    private void checkControl(RowView row, String path) {
+        row.setControlsEnabled(false);
+        LinearLayout expected = root;
+        Ui.IO.execute(() -> {
+            String reason;
+            try {
+                String current = ValueCheck.selectedValue(Sysfs.read(path));
+                reason = current == null ? "Current value unavailable" : SafeConfig.rejection(path, current);
+            } catch (RuntimeException e) {
+                reason = "Interface check failed";
+            }
+            String failure = reason;
+            Ui.MAIN.post(() -> {
+                if (root == expected && isAdded()) row.setControlAvailability(failure);
+            });
+        });
     }
 
     public void apply(RowView row, String label, String path, String value,
@@ -265,16 +298,18 @@ public abstract class BasePage extends Fragment {
                                 SafeConfig.Validator validator) {
         final LinearLayout expected = root;
         final Context app = requireContext().getApplicationContext();
+        if (row != null) row.setControlsEnabled(false);
         Ui.IO.execute(() -> {
             SafeConfig.Outcome o = SafeConfig.apply(label, path, value, validator);
             Ui.MAIN.post(() -> {
-                if (root != expected || !isAdded() || !resumed) {
+                if (root != expected || !isAdded()) {
                     return;
                 }
                 if (row != null) {
+                    row.setControlsEnabled(true);
                     row.setStatus(o.ok ? "VERIFIED" : "FAILED", o.ok ? R.attr.vkm_ok : R.attr.vkm_err);
                 }
-                Toast.makeText(app, label + ": " + o.message, Toast.LENGTH_SHORT).show();
+                if (resumed) Toast.makeText(app, label + ": " + o.message, Toast.LENGTH_LONG).show();
                 requestRefresh();
             });
         });
@@ -310,8 +345,15 @@ public abstract class BasePage extends Fragment {
         inFlight = true;
         final LinearLayout expected = root;
         Ui.IO.execute(() -> {
-            Map<String, String> data = Sysfs.readMany(paths);
+            Map<String, String> sampled;
+            try {
+                sampled = Sysfs.readMany(paths);
+            } catch (RuntimeException e) {
+                sampled = Collections.emptyMap();
+            }
+            final Map<String, String> data = sampled;
             Ui.MAIN.post(() -> {
+                if (root != expected) return;
                 inFlight = false;
                 if (!resumed || !isAdded() || root != expected) {
                     return;
@@ -344,10 +386,18 @@ public abstract class BasePage extends Fragment {
     }
 
     @Override
+    public void onSaveInstanceState(@NonNull Bundle state) {
+        super.onSaveInstanceState(state);
+        if (scroll != null) state.putInt("scroll_y", scroll.getScrollY());
+    }
+
+    @Override
     public void onDestroyView() {
         resumed = false;
         handler.removeCallbacks(tick);
         root = null;
+        scroll = null;
+        inFlight = false;
         bindings.clear();
         extraPaths.clear();
         super.onDestroyView();

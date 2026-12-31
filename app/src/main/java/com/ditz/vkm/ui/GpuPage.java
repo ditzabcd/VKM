@@ -19,6 +19,7 @@ public final class GpuPage extends BasePage {
         Context c = requireContext();
         Hardware h = Hardware.get();
         GpuHw gpu = h.gpu;
+        Ui.header(root, "Graphics", "GPU activity and the controls exposed by your kernel.");
 
         section(root, "GPU");
         if (!gpu.discovered()) {
@@ -86,12 +87,12 @@ public final class GpuPage extends BasePage {
             any = true;
             dropdownRow(ctl, "GPU governor", "Writes " + gpu.govPath, gpu.govPath, gpu.governors, null);
         }
-        if (gpu.freqsKhz.length > 0 && gpu.minPath != null) {
+        if (gpu.canWriteFreq() && gpu.minPath != null) {
             any = true;
             sliderRow(ctl, "Min frequency", "Writes " + gpu.minPath, gpu.minPath,
                     gpu.freqValues(), gpu.freqLabels(), null);
         }
-        if (gpu.freqsKhz.length > 0 && gpu.maxPath != null) {
+        if (gpu.canWriteFreq() && gpu.maxPath != null) {
             any = true;
             sliderRow(ctl, "Max frequency", "Writes " + gpu.maxPath, gpu.maxPath,
                     gpu.freqValues(), gpu.freqLabels(), null);

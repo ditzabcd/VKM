@@ -16,29 +16,35 @@ public final class ControlPolicy {
         String node = path.substring(path.lastIndexOf('/') + 1);
         boolean cpu = dir.matches("/sys/devices/system/cpu/cpufreq/policy[0-9]+");
         boolean gpu = dir.matches("(?i)/sys/class/devfreq/[A-Za-z0-9_.:@+-]*(?:gpu|mali)[A-Za-z0-9_.:@+-]*");
-        if (cpu || gpu) {
-            if (node.equals(cpu ? "scaling_governor" : "governor")) {
-                return choice(value, io.read(dir + (cpu ? "/scaling_available_governors" : "/available_governors")));
+        boolean legacyGpu = dir.equals("/sys/kernel/gpu");
+        if (cpu || gpu || legacyGpu) {
+            if (node.equals(cpu ? "scaling_governor" : legacyGpu ? "gpu_governor" : "governor")) {
+                return choice(value, io.read(dir + (cpu ? "/scaling_available_governors"
+                        : legacyGpu ? "/gpu_available_governor" : "/available_governors")));
             }
-            String min = cpu ? "scaling_min_freq" : "min_freq";
-            String max = cpu ? "scaling_max_freq" : "max_freq";
+            String min = cpu ? "scaling_min_freq" : legacyGpu ? "gpu_min_clock" : "min_freq";
+            String max = cpu ? "scaling_max_freq" : legacyGpu ? "gpu_max_clock" : "max_freq";
             if (node.equals(min) || node.equals(max)) {
-                String offered = io.read(dir + (cpu ? "/scaling_available_frequencies" : "/available_frequencies"));
-                String err = choice(value, offered);
-                if (err != null) {
-                    return err;
+                long[] offered = ValueCheck.frequencyTable(
+                        io.read(dir + (cpu ? "/scaling_available_frequencies"
+                                : legacyGpu ? "/gpu_freq_table" : "/available_frequencies")),
+                        legacyGpu ? null : io.read(dir + "/stats/time_in_state"));
+                Long a = ValueCheck.parseLong(value);
+                if (a == null || (gpu ? a < 0 : a <= 0)
+                        || (a > 0 && Arrays.binarySearch(offered, a) < 0)) {
+                    return "Frequency not offered by driver";
                 }
                 String other = dir + "/" + (node.equals(min) ? max : min);
-                Long a = ValueCheck.parseLong(value);
                 Long b = ValueCheck.parseLong(target.containsKey(other) ? target.get(other) : io.read(other));
-                if (a == null || b == null || a <= 0 || b <= 0
-                        || (node.equals(min) ? a > b : a < b)) {
+                if (b == null || (gpu ? b < 0 : b <= 0)
+                        || (a > 0 && b > 0 && (node.equals(min) ? a > b : a < b))) {
                     return "Minimum must not exceed maximum";
                 }
                 if (cpu) {
                     Long low = ValueCheck.parseLong(io.read(dir + "/cpuinfo_min_freq"));
                     Long high = ValueCheck.parseLong(io.read(dir + "/cpuinfo_max_freq"));
-                    if (low == null || high == null || a < low || a > high) {
+                    if ((low != null && low > 0 && a < low)
+                            || (high != null && high > 0 && a > high)) {
                         return "Frequency outside driver limits";
                     }
                 }
@@ -62,7 +68,7 @@ public final class ControlPolicy {
                 return choice(value, io.read(path));
             }
             if (node.equals("read_ahead_kb")) {
-                return ValueCheck.validateIntRange(value, 1, 65536);
+                return ValueCheck.validateIntRange(value, 0, 65536);
             }
         }
         if (dir.matches("/sys/class/backlight/[A-Za-z0-9_.:@+-]+") && node.equals("brightness")) {

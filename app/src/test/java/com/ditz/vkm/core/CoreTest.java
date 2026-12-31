@@ -18,6 +18,72 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public class CoreTest {
+    @Test
+    public void driverFrequencyTablesAreSortedAndUseOnlyFrequencyColumn() {
+        org.junit.Assert.assertArrayEquals(new long[]{500, 1000, 2000},
+                ValueCheck.frequencyTable("2000 500 1000 500 0 -1", null));
+        org.junit.Assert.assertArrayEquals(new long[]{500, 1000},
+                ValueCheck.frequencyTable(null, "freq time\n1000 70\n500 12\n0 8\n900 -1\n"));
+        org.junit.Assert.assertArrayEquals(new long[0], ValueCheck.frequencyTable(null, null));
+    }
+
+    @Test
+    public void cpuFallbackTableSupportsVerifiedWritesWithoutCpuinfoLimits() {
+        TestIo io = new TestIo();
+        io.values.remove(TestIo.CPU + "scaling_available_frequencies");
+        io.values.remove(TestIo.CPU + "cpuinfo_min_freq");
+        io.values.remove(TestIo.CPU + "cpuinfo_max_freq");
+        io.values.put(TestIo.CPU + "stats/time_in_state", "500 10\n1000 20\n1500 30\n");
+        SafeConfig.setBackend(io);
+        assertTrue(SafeConfig.apply("CPU", TestIo.CPU + "scaling_max_freq", "1500", null).ok);
+        assertFalse(SafeConfig.apply("CPU", TestIo.CPU + "scaling_min_freq", "1600", null).ok);
+        assertFalse(SafeConfig.apply("CPU", TestIo.CPU + "scaling_max_freq", "0", null).ok);
+    }
+
+    @Test
+    public void tcpAndSchedulerUseDriverChoicesAndRestoreSelectedValue() {
+        TestIo io = new TestIo();
+        String tcp = "/proc/sys/net/ipv4/tcp_congestion_control";
+        String scheduler = "/sys/block/sda/queue/scheduler";
+        io.values.put(tcp, "cubic");
+        io.values.put("/proc/sys/net/ipv4/tcp_available_congestion_control", "reno cubic bbr");
+        io.values.put(scheduler, "[mq-deadline] kyber none");
+        SafeConfig.setBackend(io);
+        assertTrue(SafeConfig.apply("TCP", tcp, "bbr", null).ok);
+        assertFalse(SafeConfig.apply("TCP", tcp, "unknown", null).ok);
+        assertEquals("mq-deadline", ValueCheck.selectedValue(io.read(scheduler)));
+        assertTrue(SafeConfig.apply("Scheduler", scheduler, "none", null).ok);
+    }
+
+    @Test
+    public void gpuKeepsRawUnitsAndAllowsDevfreqUnlimitedValue() {
+        TestIo io = new TestIo();
+        String devfreq = "/sys/class/devfreq/13000000.mali/";
+        io.values.put(devfreq + "available_frequencies", "300000000 600000000");
+        io.values.put(devfreq + "min_freq", "0");
+        io.values.put(devfreq + "max_freq", "0");
+        String vendor = "/sys/kernel/gpu/";
+        io.values.put(vendor + "gpu_freq_table", "300 600 900");
+        io.values.put(vendor + "gpu_min_clock", "300");
+        io.values.put(vendor + "gpu_max_clock", "900");
+        SafeConfig.setBackend(io);
+        assertTrue(SafeConfig.apply("GPU", devfreq + "min_freq", "300000000", null).ok);
+        assertTrue(SafeConfig.apply("GPU", vendor + "gpu_max_clock", "600", null).ok);
+        assertFalse(SafeConfig.apply("GPU", vendor + "gpu_max_clock", "600000", null).ok);
+        assertFalse(SafeConfig.apply("GPU", vendor + "gpu_max_clock", "100", null).ok);
+    }
+
+    @Test
+    public void readAheadCanBeRestoredWhenDriverStartsAtZero() {
+        TestIo io = new TestIo();
+        String path = "/sys/block/sda/queue/read_ahead_kb";
+        io.values.put(path, "0");
+        SafeConfig.setBackend(io);
+        assertTrue(SafeConfig.apply("Read ahead", path, "128", null).ok);
+        assertTrue(SafeConfig.apply("Read ahead", path, "0", null).ok);
+        assertFalse(SafeConfig.apply("Read ahead", path, "-1", null).ok);
+    }
+
     @Rule public TemporaryFolder temp = new TemporaryFolder();
 
     @Before

@@ -60,39 +60,32 @@ public final class MoreFragment extends Fragment {
                 new Item(Pages.SETTINGS, "Settings", "Theme, refresh interval, root engine and about")
         };
 
-        android.widget.TextView heading = Ui.text(c, "More", 11.5f, R.attr.vkm_text2);
-        heading.setAllCaps(true);
-        heading.setLetterSpacing(0.12f);
-        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        hlp.topMargin = Ui.dp(c, 8);
-        hlp.bottomMargin = Ui.dp(c, 4);
-        root.addView(heading, hlp);
-
-        com.google.android.material.card.MaterialCardView card = Ui.card(c);
-        LinearLayout box = new LinearLayout(c);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(Ui.dp(c, 16), Ui.dp(c, 6), Ui.dp(c, 16), Ui.dp(c, 6));
-        card.addView(box);
-        root.addView(card, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-
+        Ui.header(root, "Explore your system", "Hardware, tuning and the tools to manage it.");
         for (int i = 0; i < groups.length; i++) {
+            if (i == 0 || i == 4 || i == 9) {
+                android.widget.TextView label = Ui.medium(c,
+                        i == 0 ? "SYSTEM" : i == 4 ? "DEVICE" : "WORKSPACE", 12, R.attr.vkm_accent);
+                label.setLetterSpacing(0.08f);
+                label.setPadding(Ui.dp(c, 4), Ui.dp(c, 20), 0, Ui.dp(c, 8));
+                androidx.core.view.ViewCompat.setAccessibilityHeading(label, true);
+                root.addView(label);
+            }
+            com.google.android.material.card.MaterialCardView card = Ui.card(c);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            params.bottomMargin = Ui.dp(c, 8);
+            root.addView(card, params);
             final Item item = groups[i];
             RowView row = new RowView(c, item.title, item.desc);
+            row.setPadding(Ui.dp(c, 18), Ui.dp(c, 18), Ui.dp(c, 18), Ui.dp(c, 18));
             row.setValue("");
             row.setOnRowClick(() -> {
                 if (requireActivity() instanceof Host) {
                     ((Host) requireActivity()).openPage(item.key, item.title);
                 }
             });
-            box.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+            card.addView(row, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT));
-            if (i < groups.length - 1) {
-                View line = new View(c);
-                line.setBackgroundColor(Ui.color(c, R.attr.vkm_outline));
-                box.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
-            }
         }
         return sv;
     }
