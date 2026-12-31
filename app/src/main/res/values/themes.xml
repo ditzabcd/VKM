@@ -16,7 +16,6 @@
         <item name="android:statusBarColor">@color/void_black</item>
         <item name="android:navigationBarColor">@color/void_black</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
         <item name="vkm_bg">@color/void_black</item>
         <item name="vkm_surface">@color/void_surface</item>
         <item name="vkm_surface2">@color/void_surface2</item>
@@ -44,7 +43,6 @@
         <item name="android:statusBarColor">@color/light_bg</item>
         <item name="android:navigationBarColor">@color/light_surface</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
         <item name="vkm_bg">@color/light_bg</item>
         <item name="vkm_surface">@color/light_surface</item>
         <item name="vkm_surface2">@color/light_surface2</item>

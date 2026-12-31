@@ -49,6 +49,12 @@ public final class MainActivity extends AppCompatActivity implements MoreFragmen
         pageState = savedInstanceState;
         setContentView(R.layout.activity_main);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView())
+                .setAppearanceLightNavigationBars("light".equals(Prefs.theme(this)));
+        if (android.os.Build.VERSION.SDK_INT < 27) {
+            // Android 8.0 only supports light navigation icons, so keep their background dark.
+            getWindow().setNavigationBarColor(android.graphics.Color.BLACK);
+        }
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main_root), (view, windowInsets) -> {
             Insets bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars()
                     | WindowInsetsCompat.Type.displayCutout());
